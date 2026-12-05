@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 410" width="640" height="410" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect width="640" height="410" fill="#ffffff"/>
+  <!-- frame -->
+  <rect x="10" y="10" width="620" height="300" fill="#ffe2b8"/>
+  <circle cx="570" cy="70" r="32" fill="#ffb347"/>
+  <rect x="10" y="205" width="620" height="105" fill="#c8c8c8"/>
+  <!-- subway exit -->
+  <rect x="35" y="115" width="140" height="90" fill="#6b7b8c" stroke="#222" stroke-width="2"/>
+  <rect x="55" y="95" width="100" height="26" rx="4" fill="#e8a33d" stroke="#222" stroke-width="2"/>
+  <text x="105" y="114" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">신사 3</text>
+  <line x1="50" y1="150" x2="160" y2="150" stroke="#4a5866" stroke-width="3"/>
+  <line x1="50" y1="170" x2="160" y2="170" stroke="#4a5866" stroke-width="3"/>
+  <line x1="50" y1="190" x2="160" y2="190" stroke="#4a5866" stroke-width="3"/>
+  <!-- puddle + splash -->
+  <ellipse cx="390" cy="292" rx="70" ry="10" fill="#7a8fa6"/>
+  <path d="M370 280 Q330 240 290 230" stroke="#5a7a9a" stroke-width="4" fill="none"/>
+  <path d="M375 275 Q320 260 285 262" stroke="#5a7a9a" stroke-width="4" fill="none"/>
+  <circle cx="300" cy="215" r="5" fill="#5a7a9a"/>
+  <circle cx="280" cy="245" r="4" fill="#5a7a9a"/>
+  <circle cx="315" cy="240" r="3" fill="#5a7a9a"/>
+  <!-- Hayun -->
+  <g transform="translate(235,285)">
+    <line x1="-8" y1="-40" x2="-12" y2="0" stroke="#222" stroke-width="4"/>
+    <line x1="8" y1="-40" x2="12" y2="0" stroke="#222" stroke-width="4"/>
+    <rect x="-18" y="-95" width="36" height="58" rx="10" fill="#5b8def" stroke="#222" stroke-width="2"/>
+    <circle cy="-112" r="16" fill="#f5d6b8" stroke="#222" stroke-width="2"/>
+    <circle cx="-5" cy="-114" r="2" fill="#222"/><circle cx="5" cy="-114" r="2" fill="#222"/>
+    <ellipse cy="-104" rx="3" ry="4" fill="#222"/>
+    <text y="20" text-anchor="middle" font-size="14" fill="#222">하윤</text>
+  </g>
+  <!-- suitcase -->
+  <line x1="200" y1="225" x2="200" y2="245" stroke="#222" stroke-width="3"/>
+  <rect x="185" y="245" width="30" height="38" rx="4" fill="#d9655b" stroke="#222" stroke-width="2"/>
+  <!-- sedan -->
+  <path d="M380 270 L380 235 Q385 222 400 220 L440 220 L465 195 L545 195 L575 220 L600 225 Q612 230 612 245 L612 270 Z" fill="#1d1d1d" stroke="#000" stroke-width="2"/>
+  <path d="M450 220 L470 202 L505 202 L505 220 Z" fill="#8fa3b8"/>
+  <path d="M512 220 L512 202 L540 202 L560 220 Z" fill="#8fa3b8"/>
+  <circle cx="520" cy="212" r="9" fill="#f5d6b8"/>
+  <rect x="512" y="208" width="16" height="5" fill="#000"/>
+  <circle cx="420" cy="272" r="17" fill="#333" stroke="#000" stroke-width="2"/>
+  <circle cx="570" cy="272" r="17" fill="#333" stroke="#000" stroke-width="2"/>
+  <!-- banknote -->
+  <g transform="translate(340,160) rotate(-20)">
+    <rect x="-24" y="-12" width="48" height="24" fill="#f0d36a" stroke="#222" stroke-width="1.5"/>
+    <text y="5" text-anchor="middle" font-size="12" fill="#222">5만</text>
+  </g>
+  <!-- bubbles -->
+  <ellipse cx="190" cy="65" rx="40" ry="24" fill="#fff" stroke="#222" stroke-width="2"/>
+  <path d="M205 86 L222 150 L215 87 Z" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="190" y="72" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">…!</text>
+  <rect x="455" y="120" width="90" height="36" rx="10" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="500" y="144" text-anchor="middle" font-size="16" fill="#222">세탁비.</text>
+  <rect x="10" y="10" width="620" height="300" fill="none" stroke="#222" stroke-width="3"/>
+  <!-- caption -->
+  <text x="20" y="340" font-size="20" font-weight="bold" fill="#222">S#1 신사역 3번 출구 · 아침 7시</text>
+  <text x="20" y="368" font-size="15" fill="#444">와이드 샷 | 출구를 나선 하윤에게 검은 세단이 흙탕물을 튀긴다</text>
+  <text x="20" y="392" font-size="15" fill="#444">→ 창문이 내려가고, 선글라스 낀 도혁이 5만 원권을 던진다</text>
+</svg>

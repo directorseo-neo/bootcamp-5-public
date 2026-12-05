@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 410" width="640" height="410" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect width="640" height="410" fill="#ffffff"/>
+  <rect x="10" y="10" width="620" height="300" fill="#f6efe2"/>
+  <rect x="10" y="260" width="620" height="50" fill="#b9a07a"/>
+  <!-- menu board -->
+  <rect x="170" y="25" width="150" height="62" fill="#2f3b2f" stroke="#222" stroke-width="2"/>
+  <text x="245" y="50" text-anchor="middle" font-size="13" fill="#fff">김치찌개 8,000</text>
+  <text x="245" y="72" text-anchor="middle" font-size="13" fill="#fff">된장찌개 8,000</text>
+  <!-- door + chairman -->
+  <rect x="505" y="40" width="110" height="230" fill="#cfe3f0" stroke="#222" stroke-width="3"/>
+  <g transform="translate(560,290)">
+    <line x1="-8" y1="-40" x2="-12" y2="0" stroke="#222" stroke-width="4"/>
+    <line x1="8" y1="-40" x2="12" y2="0" stroke="#222" stroke-width="4"/>
+    <rect x="-22" y="-100" width="44" height="63" rx="8" fill="#6d6d6d" stroke="#222" stroke-width="2"/>
+    <path d="M-4 -100 L0 -72 L4 -100 Z" fill="#2c3e50"/>
+    <circle cy="-118" r="16" fill="#f0cfae" stroke="#222" stroke-width="2"/>
+    <path d="M-14 -126 Q0 -140 14 -126" stroke="#ccc" stroke-width="5" fill="none"/>
+    <circle cx="-5" cy="-118" r="3" fill="#222"/><circle cx="5" cy="-118" r="3" fill="#222"/>
+    <ellipse cy="-108" rx="4" ry="3" fill="#222"/>
+    <text y="20" text-anchor="middle" font-size="14" fill="#222">강회장</text>
+  </g>
+  <!-- table + stew -->
+  <rect x="150" y="222" width="220" height="12" fill="#6b4a33" stroke="#222" stroke-width="2"/>
+  <line x1="170" y1="234" x2="170" y2="290" stroke="#6b4a33" stroke-width="6"/>
+  <line x1="350" y1="234" x2="350" y2="290" stroke="#6b4a33" stroke-width="6"/>
+  <rect x="245" y="195" width="60" height="27" rx="4" fill="#c0392b" stroke="#222" stroke-width="2"/>
+  <ellipse cx="275" cy="195" rx="30" ry="6" fill="#e05a3a" stroke="#222" stroke-width="2"/>
+  <path d="M262 185 q-6 -10 0 -20 M276 183 q-6 -10 0 -20 M290 185 q-6 -10 0 -20" stroke="#999" stroke-width="2" fill="none"/>
+  <!-- Hayun seated -->
+  <rect x="182" y="164" width="36" height="58" rx="10" fill="#5b8def" stroke="#222" stroke-width="2"/>
+  <circle cx="200" cy="146" r="16" fill="#f5d6b8" stroke="#222" stroke-width="2"/>
+  <circle cx="195" cy="144" r="2" fill="#222"/><circle cx="205" cy="144" r="2" fill="#222"/>
+  <line x1="195" y1="153" x2="205" y2="153" stroke="#222" stroke-width="2"/>
+  <line x1="218" y1="180" x2="240" y2="170" stroke="#5b8def" stroke-width="6" stroke-linecap="round"/>
+  <line x1="240" y1="170" x2="243" y2="150" stroke="#888" stroke-width="3"/>
+  <text x="200" y="120" text-anchor="middle" font-size="14" fill="#222">하윤</text>
+  <!-- Mrs Park -->
+  <g transform="translate(410,290)">
+    <line x1="-8" y1="-40" x2="-12" y2="0" stroke="#222" stroke-width="4"/>
+    <line x1="8" y1="-40" x2="12" y2="0" stroke="#222" stroke-width="4"/>
+    <rect x="-20" y="-95" width="40" height="58" rx="10" fill="#e8d5b5" stroke="#222" stroke-width="2"/>
+    <rect x="-16" y="-80" width="32" height="44" fill="#4f8a4f"/>
+    <circle cy="-112" r="16" fill="#f0cfae" stroke="#222" stroke-width="2"/>
+    <circle cx="-5" cy="-114" r="3" fill="#222"/><circle cx="5" cy="-114" r="3" fill="#222"/>
+    <ellipse cy="-104" rx="3" ry="4" fill="#222"/>
+    <path d="M-9 -110 l0 6 M9 -110 l0 6" stroke="#3aa0e0" stroke-width="2"/>
+    <text y="20" text-anchor="middle" font-size="14" fill="#222">박여사</text>
+  </g>
+  <!-- falling kettle -->
+  <g transform="translate(450,215) rotate(35)">
+    <rect x="-14" y="-12" width="28" height="24" rx="5" fill="#d4b13a" stroke="#222" stroke-width="2"/>
+    <path d="M14 -4 L26 -12" stroke="#222" stroke-width="3"/>
+  </g>
+  <circle cx="470" cy="245" r="4" fill="#3aa0e0"/><circle cx="480" cy="232" r="3" fill="#3aa0e0"/><circle cx="462" cy="255" r="3" fill="#3aa0e0"/>
+  <text x="470" y="200" font-size="16" font-weight="bold" fill="#c0392b">쨍그랑!</text>
+  <!-- inset: wrist star -->
+  <circle cx="85" cy="85" r="60" fill="#fff" stroke="#222" stroke-width="3"/>
+  <rect x="35" y="70" width="100" height="32" rx="14" fill="#f5d6b8" stroke="#222" stroke-width="2"/>
+  <polygon points="85,74 89,83 98,84 91,90 93,99 85,94 77,99 79,90 72,84 81,83" fill="#5a3a2a"/>
+  <text x="85" y="128" text-anchor="middle" font-size="12" fill="#222">인서트: 별 모양 점</text>
+  <!-- bubbles -->
+  <rect x="330" y="80" width="140" height="36" rx="10" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="400" y="104" text-anchor="middle" font-size="14" fill="#222">학생… 그 점…</text>
+  <rect x="460" y="18" width="160" height="30" rx="10" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="540" y="38" text-anchor="middle" font-size="13" fill="#222">…자네가 왜 여기에.</text>
+  <rect x="10" y="10" width="620" height="300" fill="none" stroke="#222" stroke-width="3"/>
+  <text x="20" y="340" font-size="20" font-weight="bold" fill="#222">S#5 박여사 백반집 · 오후 12시 30분</text>
+  <text x="20" y="368" font-size="15" fill="#444">인서트 → 풀 샷 | 손목의 별 모양 점을 본 박여사가 주전자를 떨어뜨린다</text>
+  <text x="20" y="392" font-size="15" fill="#444">→ 문이 열리고 강회장 등장, 숟가락을 든 채 굳어버린 하윤</text>
+</svg>
