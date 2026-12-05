@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TTEOK_BOKKI — 국물 떡볶이 레시피</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #000;
+    --fg: #fff;
+    --hot: #ff1f2d;      /* gochujang red block */
+    --pixel: "Galmuri11", "Galmuri9", "Courier New", monospace;
+    --grot: "Helvetica Neue", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --ticker-h: 34px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: var(--grot);
+    -webkit-font-smoothing: antialiased;
+    word-break: keep-all;
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--hot); color: #fff; }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; }
+
+  /* ---------- Tickers (top & bottom, fixed) ---------- */
+  .ticker {
+    position: fixed; left: 0; right: 0; z-index: 60;
+    height: var(--ticker-h); overflow: hidden;
+    background: var(--bg);
+    font-family: var(--pixel); font-size: 13px; letter-spacing: .02em;
+    display: flex; align-items: center; white-space: nowrap;
+  }
+  .ticker.top { top: 0; border-bottom: 1px solid var(--fg); }
+  .ticker.bottom { bottom: 0; border-top: 1px solid var(--fg); }
+  .ticker .track { display: inline-flex; animation: run 28s linear infinite; }
+  .ticker.bottom .track { animation-direction: reverse; }
+  .ticker span { padding-right: 28px; }
+  @keyframes run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* ---------- Fixed nav (right) ---------- */
+  .nav {
+    position: fixed; top: calc(var(--ticker-h) + 22px); right: 32px; z-index: 55;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+    mix-blend-mode: difference;
+  }
+  .nav a {
+    font-family: var(--grot); font-weight: 700; font-size: 20px;
+    letter-spacing: -.01em; text-transform: uppercase; white-space: nowrap;
+  }
+  .nav a:hover { font-family: var(--pixel); }
+
+  main { padding: var(--ticker-h) 0; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative; min-height: calc(100vh - var(--ticker-h) * 2);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: 120px 4vw 80px; text-align: center;
+  }
+  .badge {
+    position: absolute; top: 14%; left: 58%;
+    width: 150px; height: 64px; border: 1.5px solid var(--fg); border-radius: 50%;
+    display: grid; place-items: center; transform: rotate(-10deg);
+    font-family: var(--grot); font-size: 26px; font-weight: 400; z-index: 3;
+    animation: wobble 4s ease-in-out infinite;
+  }
+  @keyframes wobble { 50% { transform: rotate(-4deg) translateY(-6px); } }
+  .hero .block {
+    position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%);
+    width: min(34vw, 420px); aspect-ratio: 1; background: var(--hot);
+    overflow: hidden; z-index: 1;
+  }
+  .hero .block img {
+    width: 100%; height: 100%; object-fit: cover;
+    filter: grayscale(1) contrast(1.25);
+    mix-blend-mode: multiply;
+  }
+  .hero h2, .hero h1 { position: relative; z-index: 2; line-height: .9; }
+  .hero h2 {
+    font-family: var(--grot); font-weight: 400;
+    font-size: clamp(48px, 10vw, 150px); letter-spacing: -.03em;
+  }
+  .hero h1 {
+    font-family: var(--pixel); font-weight: 700;
+    font-size: clamp(64px, 15vw, 230px); letter-spacing: -.02em;
+    margin-top: .12em;
+  }
+  .hero .tag {
+    position: relative; z-index: 2; margin-top: 48px;
+    font-family: var(--grot); font-weight: 700; text-transform: uppercase;
+    font-size: clamp(18px, 2.4vw, 30px); line-height: 1.15;
+  }
+  .hero .tag u { text-decoration: none; font-family: var(--pixel); background: var(--fg); color: var(--bg); padding: 0 .2em; }
+
+  /* ---------- Equation ---------- */
+  .equation {
+    display: flex; align-items: center; justify-content: center; gap: 6vw;
+    padding: 140px 4vw 120px; flex-wrap: wrap;
+  }
+  .circle, .square {
+    width: 220px; height: 220px; border: 1.5px solid var(--fg);
+    display: grid; place-items: center; text-align: center;
+    font-size: 22px; line-height: 1.3; padding: 20px;
+  }
+  .circle { border-radius: 50%; }
+  .eq { font-size: 60px; font-weight: 300; }
+
+  /* ---------- Intro two-column ---------- */
+  .intro {
+    max-width: 1100px; margin: 0 auto; padding: 0 4vw 160px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+    font-size: 21px; line-height: 1.55;
+  }
+  .intro p + p { margin-top: 1.1em; }
+  .intro em { font-style: italic; text-decoration: underline; text-underline-offset: 4px; }
+
+  /* ---------- Section titles ---------- */
+  .sec { padding: 120px 4vw; border-top: 1px solid var(--fg); }
+  .sec-title {
+    text-align: center; font-family: var(--grot); font-weight: 400;
+    font-size: clamp(36px, 6vw, 80px); letter-spacing: -.02em; line-height: 1;
+    text-transform: uppercase; margin-bottom: 72px;
+  }
+  .sec-title .px { font-family: var(--pixel); }
+
+  /* ---------- Ingredients grid ---------- */
+  .grid {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-left: 1px solid var(--fg); border-top: 1px solid var(--fg);
+  }
+  .cell {
+    border-right: 1px solid var(--fg); border-bottom: 1px solid var(--fg);
+    padding: 28px 22px; min-height: 180px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    cursor: pointer; transition: background .15s, color .15s;
+  }
+  .cell:hover { background: var(--fg); color: var(--bg); }
+  .cell.got { background: var(--hot); color: #fff; }
+  .cell .n { font-family: var(--pixel); font-size: 13px; opacity: .7; }
+  .cell .name { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin-top: 18px; }
+  .cell .note { font-size: 13px; opacity: .7; margin-top: 4px; }
+  .cell .qty { font-family: var(--pixel); font-size: 22px; margin-top: 18px; }
+  .cell.sauce .n::after { content: " · 양념"; }
+  .counter {
+    max-width: 1200px; margin: 20px auto 0; text-align: right;
+    font-family: var(--pixel); font-size: 14px;
+  }
+
+  /* ---------- Steps ---------- */
+  .steps { max-width: 1200px; margin: 0 auto; }
+  .step {
+    display: grid; grid-template-columns: 260px 1fr 140px; gap: 40px; align-items: start;
+    padding: 44px 0; border-bottom: 1px solid #333;
+  }
+  .step:last-child { border-bottom: 0; }
+  .step .num {
+    font-family: var(--pixel); font-weight: 700; font-size: 120px; line-height: .8;
+    transition: color .2s;
+  }
+  .step:hover .num { color: var(--hot); }
+  .step h3 { font-size: 34px; font-weight: 700; letter-spacing: -.02em; text-transform: uppercase; }
+  .step p { font-size: 19px; line-height: 1.6; margin-top: 12px; color: #cfcfcf; max-width: 620px; }
+  .step .time {
+    justify-self: end; font-family: var(--pixel); font-size: 14px;
+    border: 1.5px solid var(--fg); border-radius: 50%; padding: 14px 18px; white-space: nowrap;
+    transform: rotate(-8deg);
+  }
+
+  /* ---------- Tips ---------- */
+  .tips {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    border-left: 1px solid var(--fg);
+  }
+  .tip { border-right: 1px solid var(--fg); padding: 10px 32px 20px; }
+  .tip .ic {
+    width: 120px; height: 120px; border: 1.5px solid var(--fg); border-radius: 50%;
+    display: grid; place-items: center; font-family: var(--pixel); font-size: 18px; margin-bottom: 28px;
+  }
+  .tip:nth-child(2) .ic { border-radius: 0; }
+  .tip:nth-child(3) .ic { border-radius: 50% / 30%; width: 160px; transform: rotate(-8deg); }
+  .tip h4 { font-size: 24px; font-weight: 700; text-transform: uppercase; letter-spacing: -.02em; }
+  .tip p { font-size: 17px; line-height: 1.6; color: #cfcfcf; margin-top: 10px; }
+
+  /* ---------- Finale ---------- */
+  .finale { text-align: center; padding: 160px 4vw 180px; border-top: 1px solid var(--fg); }
+  .finale .small { font-size: clamp(40px, 7vw, 96px); font-weight: 400; letter-spacing: -.02em; }
+  .finale .big {
+    font-family: var(--pixel); font-weight: 700;
+    font-size: clamp(90px, 22vw, 340px); line-height: .9; margin-top: .05em;
+  }
+  .finale .big .blink { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .cta {
+    display: inline-block; margin-top: 60px;
+    font-family: var(--grot); font-weight: 700; font-size: 22px; text-transform: uppercase;
+    border: 1.5px solid var(--fg); padding: 18px 44px; border-radius: 50%;
+    transition: background .15s, color .15s;
+  }
+  .cta:hover { background: var(--hot); border-color: var(--hot); }
+  .finale .follow { display: block; margin-top: 40px; font-family: var(--pixel); font-size: 14px; opacity: .7; }
+
+  /* ---------- Reveal ---------- */
+  .rv { opacity: 0; transform: translateY(30px); transition: opacity .7s, transform .7s; }
+  .rv.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .rv { opacity: 1; transform: none; }
+    .ticker .track, .badge, .blink { animation: none !important; }
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .nav { right: 16px; }
+    .nav a { font-size: 15px; }
+    .hero .block { width: 62vw; }
+    .badge { left: auto; right: 8%; top: 18%; width: 110px; height: 48px; font-size: 18px; }
+    .intro { grid-template-columns: 1fr; gap: 0; }
+    .intro .col + .col { margin-top: 1.1em; }
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .step { grid-template-columns: 1fr; gap: 14px; }
+    .step .num { font-size: 80px; }
+    .step .time { justify-self: start; }
+    .tips { grid-template-columns: 1fr; border-left: 0; }
+    .tip { border-right: 0; border-bottom: 1px solid #333; padding: 32px 0; }
+    .circle, .square { width: 160px; height: 160px; font-size: 17px; }
+    .eq { font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ticker top" aria-hidden="true"><div class="track" id="t1"></div></div>
+<div class="ticker bottom" aria-hidden="true"><div class="track" id="t2"></div></div>
+
+<nav class="nav">
+  <a href="#top">Home</a>
+  <a href="#ingredients">재료</a>
+  <a href="#steps">만드는 법</a>
+  <a href="#tips">팁</a>
+</nav>
+
+<main id="top">
+  <section class="hero">
+    <div class="badge">2인분</div>
+    <div class="block"><img src="images/tteokbokki.png" alt="검은 그릇에 담긴 국물 떡볶이"></div>
+    <h2 class="rv">SAY HELLO TO</h2>
+    <h1 class="rv">떡볶이_</h1>
+    <p class="tag rv">20분이면 완성되는<br><u>국물</u> 떡볶이 레시피</p>
+  </section>
+
+  <section class="equation">
+    <div class="circle rv">떡 300g<br>+ 양념</div>
+    <div class="eq rv">=</div>
+    <div class="square rv">20분 만에<br>야식 완성</div>
+  </section>
+
+  <section class="intro">
+    <div class="col rv">
+      <p>안녕, 나는 <em>국물 떡볶이</em>야. 출출한 오후 간식이나 늦은 밤 야식으로 딱이지.</p>
+      <p>필요한 건 떡, 어묵, 달걀, 대파 그리고 냉장고에 늘 있는 양념 다섯 가지뿐이야.</p>
+    </div>
+    <div class="col rv">
+      <p>찬물에 떡을 불리고, 양념을 풀고, 끓이고, 넣고, 졸이면 끝. 단계는 딱 <em>다섯 개</em>.</p>
+      <p>간단해 보이지만 라면 사리, 치즈, 볶음밥까지 — 생각보다 아주, 아주 멀리 갈 수 있어.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="ingredients">
+    <h2 class="sec-title rv">THINGS YOU <span class="px">NEED</span><br>재료 &amp; 양념</h2>
+    <div class="grid" id="grid">
+      <div class="cell"><span class="n">01</span><div><div class="name">떡볶이 떡</div><div class="note">밀떡 또는 쌀떡</div></div><div class="qty">300g</div></div>
+      <div class="cell"><span class="n">02</span><div><div class="name">사각 어묵</div></div><div class="qty">2장</div></div>
+      <div class="cell"><span class="n">03</span><div><div class="name">대파</div></div><div class="qty">1대</div></div>
+      <div class="cell"><span class="n">04</span><div><div class="name">양배추</div><div class="note">선택</div></div><div class="qty">한 줌</div></div>
+      <div class="cell"><span class="n">05</span><div><div class="name">삶은 달걀</div></div><div class="qty">2개</div></div>
+      <div class="cell"><span class="n">06</span><div><div class="name">물</div></div><div class="qty">2컵·400ml</div></div>
+      <div class="cell sauce"><span class="n">07</span><div><div class="name">고추장</div></div><div class="qty">2큰술</div></div>
+      <div class="cell sauce"><span class="n">08</span><div><div class="name">고춧가루</div></div><div class="qty">1큰술</div></div>
+      <div class="cell sauce"><span class="n">09</span><div><div class="name">설탕</div><div class="note">물엿·올리고당 1큰술로 일부 대체 가능</div></div><div class="qty">1½큰술</div></div>
+      <div class="cell sauce"><span class="n">10</span><div><div class="name">진간장</div></div><div class="qty">1큰술</div></div>
+      <div class="cell sauce"><span class="n">11</span><div><div class="name">다진 마늘</div></div><div class="qty">½큰술</div></div>
+      <div class="cell" style="cursor:default; justify-content:center; align-items:center; font-family:var(--pixel); font-size:15px; text-align:center;">눌러서<br>준비 완료 체크 ✓</div>
+    </div>
+    <p class="counter">READY: <span id="cnt">00</span> / 11</p>
+  </section>
+
+  <section class="sec" id="steps">
+    <h2 class="sec-title rv">HOW TO <span class="px">COOK</span><br>만드는 법</h2>
+    <div class="steps">
+      <div class="step rv">
+        <div class="num">01</div>
+        <div><h3>재료 손질</h3><p>떡은 찬물에 10분 정도 담가 말랑하게 불려요. 굳은 떡이라면 끓는 물에 살짝 데쳐 줍니다. 어묵은 삼각형으로, 대파는 어슷하게, 양배추는 한입 크기로 썰어 둡니다.</p></div>
+        <div class="time">10분</div>
+      </div>
+      <div class="step rv">
+        <div class="num">02</div>
+        <div><h3>양념장 풀기</h3><p>냄비에 물 2컵을 붓고 고추장, 고춧가루, 설탕, 간장, 다진 마늘을 넣어 잘 풀어 주세요.</p></div>
+        <div class="time">1분</div>
+      </div>
+      <div class="step rv">
+        <div class="num">03</div>
+        <div><h3>떡 끓이기</h3><p>양념 국물이 끓어오르면 떡을 넣고 중불에서 5분 정도 저어 가며 끓여요. 떡이 바닥에 눌어붙지 않게 자주 저어 주는 게 포인트예요.</p></div>
+        <div class="time">5분</div>
+      </div>
+      <div class="step rv">
+        <div class="num">04</div>
+        <div><h3>어묵·채소 넣기</h3><p>어묵과 양배추, 삶은 달걀을 넣고 3~4분 더 끓여 국물이 살짝 걸쭉해지게 졸입니다.</p></div>
+        <div class="time">3~4분</div>
+      </div>
+      <div class="step rv">
+        <div class="num">05</div>
+        <div><h3>마무리</h3><p>대파를 넣고 1분만 더 끓인 뒤 불을 꺼요. 국물이 너무 졸았으면 물을 조금 더 부어 농도를 맞춥니다.</p></div>
+        <div class="time">1분</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="tips">
+    <h2 class="sec-title rv">LEVEL <span class="px">UP</span><br>맛 내는 팁</h2>
+    <div class="tips">
+      <div class="tip rv"><div class="ic">육수</div><h4>더 깊은 국물</h4><p>물 대신 멸치 다시마 육수를 쓰면 국물 맛이 훨씬 깊어져요.</p></div>
+      <div class="tip rv"><div class="ic">사리</div><h4>라볶이 · 치즈 떡볶이</h4><p>마지막에 라면 사리를 넣으면 라볶이, 모짜렐라 치즈를 올리면 치즈 떡볶이가 됩니다.</p></div>
+      <div class="tip rv"><div class="ic">볶음밥</div><h4>국물까지 남김없이</h4><p>남은 국물에 밥과 김가루를 넣고 볶아 먹는 것도 별미예요.</p></div>
+    </div>
+  </section>
+
+  <section class="finale">
+    <div class="small rv">READY</div>
+    <div class="big rv">NOW<span class="blink">_</span></div>
+    <a class="cta" href="#steps">요리 시작</a>
+    <span class="follow">이미지: Figma AI(gpt-image-2.5-flare)로 생성 · 부트캠프 5기</span>
+  </section>
+</main>
+
+<script>
+  // Tickers
+  const msg = '🌶 국물 떡볶이 20분 완성!  TTEOKBOKKI READY NOW!';
+  const fill = el => { el.innerHTML = Array(24).fill(`<span>${msg}</span>`).join(''); };
+  fill(document.getElementById('t1'));
+  fill(document.getElementById('t2'));
+
+  // Reveal on scroll
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: .15 });
+  document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+  // Ingredient checklist
+  const cnt = document.getElementById('cnt');
+  document.querySelectorAll('#grid .cell .qty').forEach(q => {
+    const cell = q.closest('.cell');
+    cell.addEventListener('click', () => {
+      cell.classList.toggle('got');
+      cnt.textContent = String(document.querySelectorAll('#grid .cell.got').length).padStart(2, '0');
+    });
+  });
+</script>
+</body>
+</html>
