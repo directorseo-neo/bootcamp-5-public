@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11월 지출 대시보드 · 돈이 샌 범인 찾기</title>
+<style>
+  :root{
+    --bg:#f6f5f2; --panel:#ffffff; --line:#e6e3dc; --fg:#1f1e1c; --muted:#6f6b64;
+    --accent:#3d6fb6; --bad:#c2410c; --ok:#15803d; --grid:#eeece6; --track:#f0eee8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:Pretendard,"Pretendard Variable","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    font-size:15px;line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding:36px 24px 56px;display:flex;flex-direction:column;gap:20px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--bad);margin:0}
+  h1{font-size:30px;margin:6px 0 0;font-weight:700}
+  .sub{color:var(--muted);font-size:13px;margin:6px 0 0}
+  .take{margin:12px 0 0;font-size:16px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;min-width:0;position:relative}
+  .leak{border-left:5px solid var(--bad)}
+  .plan{border-left:5px solid var(--ok)}
+  h2{font-size:18px;margin:0;font-weight:700}
+  .lead{margin:8px 0 0}
+  .note{font-size:13px;color:var(--muted);margin:4px 0 0}
+  ol.list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:14px}
+  .li-head{display:flex;align-items:baseline;gap:8px}
+  .li-head b{flex:1;min-width:0;font-weight:600}
+  .rank{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:12px;color:#fff}
+  .leak .rank{background:var(--bad)} .plan .rank{background:var(--ok)}
+  .amt{flex:none;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .leak .amt{color:var(--bad)} .plan .amt{color:var(--ok)}
+  ol.list .note{padding-left:30px}
+  .label{font-size:13px;color:var(--muted);margin:0}
+  .big{font-size:26px;font-weight:700;margin:6px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bars{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .row{display:grid;grid-template-columns:76px 1fr 116px;align-items:center;gap:10px;font-size:13px}
+  .track{height:14px;border-radius:4px;background:var(--track);overflow:hidden}
+  .fill{height:100%;border-radius:4px;background:var(--accent)}
+  .val{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chart{position:relative;margin-top:14px;min-height:280px}
+  .chart svg{display:block}
+  .axis{fill:var(--muted);font-size:12px}
+  .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.12);
+    border-radius:10px;padding:7px 11px;font-size:12px;max-width:230px;z-index:2;line-height:1.5}
+  .tip b{display:block} .tip span{color:var(--muted)}
+  .tablewrap{overflow-x:auto;margin-top:12px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .chip{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;background:var(--track)}
+  tfoot td{font-weight:700;border-bottom:none}
+  .foot{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">BOOTCAMP 5기 · 2주차 · 돈 탐정</p>
+    <h1>11월 지출 대시보드</h1>
+    <p class="sub">54세 중소 유통업체 대표의 2026년 11월 가상 지출 · budget.xlsx 기준</p>
+    <p class="take">한 달 동안 <b id="t-total"></b>을 썼고, 가장 큰 몫은 <b id="t-topcat"></b>(전체의 <b id="t-topshare"></b>)입니다.</p>
+  </header>
+
+  <section class="grid2">
+    <div class="card leak">
+      <h2>이번 달 돈이 샌 범인</h2>
+      <p class="lead">꼭 그만큼 쓰지 않아도 됐던 세 묶음이 <b id="leak-all"></b>, 총지출의 <b id="leak-all-pct"></b>입니다.</p>
+      <ol class="list">
+        <li><div class="li-head"><span class="rank">1</span><b>골프·접대 사교비</b><span class="amt" id="leak-c1"></span></div>
+          <p class="note">골프 라운딩 2회와 연습장, 거래처 저녁 접대, 동창회, 대리운전 3회 · 전체의 <span id="leak-c1-pct"></span></p></li>
+        <li><div class="li-head"><span class="rank">2</span><b>한 번에 지른 큰 지출</b><span class="amt" id="leak-c2"></span></div>
+          <p class="note">블랙프라이데이 겨울 코트, 한의원 보약 · 전체의 <span id="leak-c2-pct"></span></p></li>
+        <li><div class="li-head"><span class="rank">3</span><b>외식·점심·커피</b><span class="amt" id="leak-c3"></span></div>
+          <p class="note">가족 외식 2회, 평일 점심과 커피 · 전체의 <span id="leak-c3-pct"></span></p></li>
+      </ol>
+    </div>
+    <div class="card plan">
+      <h2>다음 달 작전 3가지</h2>
+      <p class="lead">세 가지를 지키면 한 달에 약 <b id="plan-all"></b>, 총지출의 <b id="plan-all-pct"></b>를 아낄 수 있습니다.</p>
+      <ol class="list">
+        <li><div class="li-head"><span class="rank">1</span><b>골프는 월 1회, 접대는 법인카드로</b><span class="amt" id="plan-p1"></span></div>
+          <p class="note">라운딩을 한 번 줄이고(라운딩 비용의 절반), 거래처 저녁 접대는 개인카드 대신 회사 경비로 처리합니다.</p></li>
+        <li><div class="li-head"><span class="rank">2</span><b>큰 물건은 '30일 장바구니'에</b><span class="amt" id="plan-p2"></span></div>
+          <p class="note">코트·보약 같은 큰 지출은 바로 사지 않고 30일 뒤에 다시 정합니다. 절반은 안 사게 된다고 잡았습니다.</p></li>
+        <li><div class="li-head"><span class="rank">3</span><b>점심은 도시락·사무실 커피, 외식은 미리 계획</b><span class="amt" id="plan-p3"></span></div>
+          <p class="note">외식·점심·커피 지출을 30% 줄입니다.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="kpis">
+    <div class="card"><p class="label">총지출 · 11월</p><p class="big" id="k-total"></p><p class="note"><span id="k-count"></span> · 1건 평균 <span id="k-avg"></span></p></div>
+    <div class="card"><p class="label">하루 평균 · 30일 기준</p><p class="big" id="k-daily"></p><p class="note">총지출을 11월 30일로 나눈 값</p></div>
+    <div class="card"><p class="label">가장 많이 쓴 카테고리</p><p class="big" id="k-topcat"></p><p class="note"><span id="k-topamt"></span> · 전체의 <span id="k-topshare"></span></p></div>
+    <div class="card"><p class="label">가장 큰 단건</p><p class="big" id="k-max"></p><p class="note"><span id="k-maxitem"></span></p></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card"><h2>카테고리별 지출</h2><p class="note">막대 길이는 금액, 오른쪽은 금액과 전체 대비 비중</p><div class="bars" id="catbars"></div></div>
+    <div class="card"><h2>날짜별 지출</h2><p class="note">날짜가 없는 '평일 점심·커피 합계' 1건은 빠져 있습니다. 막대에 마우스를 올리면 내역이 보입니다.</p><div class="chart" id="daychart"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>지출 내역</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>날짜</th><th>사용처</th><th>카테고리</th><th class="num">금액</th></tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot><tr><td colspan="3">합계</td><td class="num" id="f-total"></td></tr></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <p class="foot">모든 금액은 실습용으로 만든 가상 데이터입니다. 절약액은 표시된 비율로 계산한 가정입니다.</p>
+</div>
+
+<script>
+// budget.xlsx '지출내역' 시트와 같은 데이터
+const DATA = [
+  ['11/1','아파트 관리비','주거',420000],
+  ['11/1','부모님 용돈','가족',500000],
+  ['11/3','마트 장보기','식비',186000],
+  ['11/4','주유','교통',95000],
+  ['11/5','주택담보대출 이자','주거',1250000],
+  ['11/5','고등학생 자녀 학원비','자녀교육',1100000],
+  ['11/5','대학생 자녀 용돈','자녀교육',600000],
+  ['11/6','이발','의류·미용',35000],
+  ['11/7','거래처 부친상 조의금','경조사',100000],
+  ['11/8','거래처와 골프 라운딩','골프·여가',320000],
+  ['11/8','대리운전','교통',35000],
+  ['11/9','가족 외식 (한우)','식비',168000],
+  ['11/10','통신비 (가족 4회선)','통신·구독',210000],
+  ['11/10','OTT·유튜브 프리미엄','통신·구독',31000],
+  ['11/11','경영 서적 2권','기타',38000],
+  ['11/12','한의원 보약','건강',380000],
+  ['11/13','거래처 저녁 접대','접대·모임',480000],
+  ['11/13','대리운전','교통',40000],
+  ['11/14','주유','교통',102000],
+  ['11/15','실손·종신 보험료','보험·저축',680000],
+  ['11/16','고교 동창회 회비','접대·모임',100000],
+  ['11/17','마트 장보기','식비',214000],
+  ['11/18','영양제 (오메가3, 루테인)','건강',89000],
+  ['11/19','배우자 생일 선물','가족',450000],
+  ['11/20','골프연습장 월 회원권','골프·여가',180000],
+  ['11/21','지인 자녀 결혼 축의금','경조사',200000],
+  ['11/22','골프 라운딩','골프·여가',290000],
+  ['11/22','대리운전','교통',30000],
+  ['11/23','김장 재료·절임배추','식비',230000],
+  ['11/24','겨울 코트 (블랙프라이데이)','의류·미용',590000],
+  ['11/25','연금저축 납입','보험·저축',500000],
+  ['11/25','정기 후원','기타',30000],
+  ['11/26','주유','교통',88000],
+  ['11/28','직원 결혼 축의금','경조사',100000],
+  ['11/30','가족 외식','식비',145000],
+  ['11/30','하이패스 요금','교통',64000],
+  ['한 달','평일 점심·커피 합계','식비',352000]
+].map(([d, w, c, a]) => ({ d, w, c, a }));
+
+const won = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
+const man = (n) => { const m = n / 10000; return (m >= 100 ? Math.round(m) : Math.round(m * 10) / 10).toLocaleString('ko-KR') + '만원'; };
+const pct = (v, t) => (t ? Math.round(v / t * 1000) / 10 : 0) + '%';
+const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+const has = (r, words) => words.some((k) => r.w.includes(k));
+const sumOf = (rows) => rows.reduce((s, r) => s + r.a, 0);
+
+const total = sumOf(DATA);
+
+// 카테고리별 합계
+const catMap = {};
+DATA.forEach((r) => { catMap[r.c] = catMap[r.c] || { c: r.c, a: 0, n: 0 }; catMap[r.c].a += r.a; catMap[r.c].n += 1; });
+const cats = Object.values(catMap).sort((x, y) => y.a - x.a);
+const topCat = cats[0];
+const max = DATA.reduce((m, r) => (r.a > m.a ? r : m), DATA[0]);
+
+set('t-total', won(total)); set('t-topcat', topCat.c); set('t-topshare', pct(topCat.a, total));
+set('k-total', won(total)); set('k-count', DATA.length + '건'); set('k-avg', won(total / DATA.length));
+set('k-daily', won(total / 30));
+set('k-topcat', topCat.c); set('k-topamt', won(topCat.a)); set('k-topshare', pct(topCat.a, total));
+set('k-max', won(max.a)); set('k-maxitem', max.w + ' (' + max.d + ')');
+
+// 돈이 샌 범인
+const c1 = sumOf(DATA.filter((r) => r.c === '골프·여가' || r.c === '접대·모임' || has(r, ['대리운전'])));
+const c2 = sumOf(DATA.filter((r) => has(r, ['코트', '보약'])));
+const c3 = sumOf(DATA.filter((r) => has(r, ['외식', '점심'])));
+[['c1', c1], ['c2', c2], ['c3', c3]].forEach(([id, v]) => { set('leak-' + id, won(v)); set('leak-' + id + '-pct', pct(v, total)); });
+set('leak-all', won(c1 + c2 + c3)); set('leak-all-pct', pct(c1 + c2 + c3, total));
+
+// 다음 달 작전 (절감 비율은 가정)
+const p1 = Math.round(sumOf(DATA.filter((r) => has(r, ['라운딩']))) * 0.5 + sumOf(DATA.filter((r) => has(r, ['접대']))));
+const p2 = Math.round(c2 * 0.5);
+const p3 = Math.round(c3 * 0.3);
+set('plan-p1', '-' + won(p1)); set('plan-p2', '-' + won(p2)); set('plan-p3', '-' + won(p3));
+set('plan-all', won(p1 + p2 + p3)); set('plan-all-pct', pct(p1 + p2 + p3, total));
+
+// 카테고리 막대
+const tipBox = (host) => { const t = document.createElement('div'); t.className = 'tip'; t.hidden = true; host.appendChild(t); return t; };
+const showTip = (tip, host, e, title, body) => {
+  const box = host.getBoundingClientRect();
+  tip.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), Object.assign(document.createElement('span'), { textContent: body }));
+  tip.hidden = false;
+  let x = e.clientX - box.left + 12; if (x + 230 > box.width) x = e.clientX - box.left - 242;
+  tip.style.left = Math.max(0, x) + 'px'; tip.style.top = (e.clientY - box.top + 12) + 'px';
+};
+const catHost = document.getElementById('catbars');
+catHost.style.position = 'relative';
+const catTip = tipBox(catHost);
+cats.forEach((r) => {
+  const row = document.createElement('div'); row.className = 'row';
+  row.innerHTML = '<span></span><div class="track"><div class="fill"></div></div><span class="val"></span>';
+  row.children[0].textContent = r.c;
+  row.querySelector('.fill').style.width = (r.a / topCat.a * 100) + '%';
+  row.children[2].textContent = man(r.a) + ' · ' + pct(r.a, total);
+  row.addEventListener('mousemove', (e) => showTip(catTip, catHost, e, r.c, won(r.a) + ' · ' + r.n + '건 · ' + pct(r.a, total)));
+  row.addEventListener('mouseleave', () => { catTip.hidden = true; });
+  catHost.insertBefore(row, catTip);
+});
+
+// 날짜별 막대 (SVG)
+const byDate = {};
+DATA.filter((r) => /^\d+\/\d+$/.test(r.d)).forEach((r) => {
+  byDate[r.d] = byDate[r.d] || { d: r.d, day: +r.d.split('/')[1], a: 0, items: [] };
+  byDate[r.d].a += r.a; byDate[r.d].items.push(r.w);
+});
+const days = Object.values(byDate).sort((x, y) => x.day - y.day);
+const dayHost = document.getElementById('daychart');
+function drawDays() {
+  dayHost.replaceChildren();
+  const tip = tipBox(dayHost);
+  const W = dayHost.clientWidth || 600, H = 280, m = { t: 10, r: 8, b: 28, l: 46 };
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', '11월 날짜별 지출 막대그래프');
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); (parent || svg).appendChild(n); return n; };
+  const maxA = Math.max(...days.map((d) => d.a));
+  const stepV = 500000, yTop = Math.ceil(maxA / stepV) * stepV;
+  const y = (v) => H - m.b - (v / yTop) * (H - m.t - m.b);
+  for (let v = 0; v <= yTop; v += stepV) {
+    el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: '#eeece6' });
+    const t = el('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }); t.textContent = v === 0 ? '0' : (v / 10000) + '만';
+  }
+  const band = (W - m.l - m.r) / days.length, bw = band * 0.72;
+  const every = W < 420 ? 4 : W < 640 ? 2 : 1;
+  days.forEach((d, i) => {
+    const x = m.l + i * band + (band - bw) / 2;
+    const rect = el('rect', { x, y: y(d.a), width: bw, height: y(0) - y(d.a), rx: 2, fill: '#3d6fb6' });
+    rect.addEventListener('mousemove', (e) => showTip(tip, dayHost, e, d.d + ' · ' + won(d.a), d.items.join(', ')));
+    rect.addEventListener('mouseleave', () => { tip.hidden = true; });
+    if (i % every === 0) { const t = el('text', { x: x + bw / 2, y: H - 8, 'text-anchor': 'middle', class: 'axis' }); t.textContent = d.day + '일'; }
+  });
+  dayHost.insertBefore(svg, tip);
+}
+drawDays();
+window.addEventListener('resize', drawDays);
+
+// 내역 표
+const tb = document.getElementById('rows');
+DATA.forEach((r) => {
+  const tr = tb.insertRow();
+  tr.insertCell().textContent = r.d;
+  tr.insertCell().textContent = r.w;
+  const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = r.c;
+  tr.insertCell().appendChild(chip);
+  const a = tr.insertCell(); a.className = 'num'; a.textContent = won(r.a);
+});
+set('f-total', won(total));
+</script>
+</body>
+</html>
