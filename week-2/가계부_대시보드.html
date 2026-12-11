@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 가계부 대시보드 (9~11월)</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f5f7; --surface:#ffffff; --text:#191919; --text2:#666666; --text3:#8a8a8a;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --seq-lo:#eef5fe; --seq-hi:#1757ac;
+  --good:#0aac23; --good-text:#006c10; --warn:#fbb315; --crit:#dc3c3d; --crit-text:#b3261e;
+  --chip:#ececf0;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#0f0f10; --surface:#191919; --text:#efefef; --text2:#9c9c9c; --text3:#7a7a7a;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --seq-lo:#1c2633; --seq-hi:#6aabf1;
+    --good-text:#53c556; --crit-text:#ff8a80; --chip:#2a2a2e;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;
+  font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--text2);margin:0 0 24px}
+h2{font-size:18px;margin:0 0 4px;letter-spacing:-.01em}
+.desc{color:var(--text2);font-size:13px;margin:0 0 18px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:24px;position:sticky;top:0;z-index:5;
+  background:var(--bg);padding:10px 0}
+.filters span{color:var(--text2);font-size:13px;margin-right:4px}
+.btn{border:0;background:var(--chip);color:var(--text);padding:8px 16px;border-radius:999px;font-size:14px;cursor:pointer;font-weight:600}
+.btn[aria-pressed="true"]{background:var(--text);color:var(--surface)}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(5,1fr)}
+.card{min-width:0;background:var(--surface);border-radius:18px;padding:22px;box-shadow:0 0 0 1px var(--border)}
+.kpi .label{font-size:13px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.kpi .val{white-space:nowrap;font-size:clamp(18px,2.2vw,26px);font-weight:700;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .note{font-size:12px;color:var(--text3);margin-top:2px}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.neg{color:var(--crit-text)} .pos{color:var(--good-text)}
+.insights{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.insights li{background:var(--surface);box-shadow:0 0 0 1px var(--border);border-radius:14px;padding:12px 16px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.insights .ic{flex:none;font-weight:700}
+.two{grid-template-columns:1fr 1fr;margin-top:16px}
+.section{margin-top:16px}
+/* vertical grouped bars */
+.vchart{display:flex;gap:28px;align-items:flex-end;height:240px;border-bottom:1px solid var(--axis);padding:0 8px;position:relative}
+.vgroup{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
+.vbars{flex:1;display:flex;gap:2px;align-items:flex-end;width:100%;justify-content:center}
+.vbar{width:28%;max-width:44px;border-radius:4px 4px 0 0;position:relative;min-height:1px}
+.vbar b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap;padding-bottom:2px}
+.vlabels{display:flex;gap:28px;padding:6px 8px 0}
+.vlabels div{flex:1;text-align:center;font-size:13px;color:var(--text2)}
+.vlabels .left{font-size:12px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--text2);margin-bottom:14px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+/* horizontal bars */
+.hrow{display:grid;grid-template-columns:92px 1fr 96px;gap:10px;align-items:center;padding:5px 0;font-size:13px}
+.hrow .name{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow .track{height:14px;position:relative}
+.hrow .fill{height:100%;border-radius:0 4px 4px 0;background:var(--s1)}
+.hrow .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--text2)}
+.hrow:hover .fill{filter:brightness(1.1)}
+/* budget */
+.brow{display:grid;grid-template-columns:92px 1fr 150px;gap:10px;align-items:center;padding:6px 0;font-size:13px}
+.btrack{height:14px;position:relative;background:var(--grid);border-radius:4px}
+.bfill{height:100%;border-radius:4px;max-width:100%}
+.bline{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text)}
+.bnum{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;margin-left:4px}
+.tag.over{background:rgba(220,60,61,.14);color:var(--crit-text)}
+.tag.near{background:rgba(251,179,21,.2);color:var(--text)}
+/* heatmap */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--grid)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--text2);font-weight:600;font-size:12px}
+.heat td.c{border:2px solid var(--surface);border-radius:6px}
+/* list */
+.toplist{list-style:none;margin:0;padding:0;counter-reset:n}
+.toplist li{display:grid;grid-template-columns:26px 1fr auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--grid);font-size:14px;align-items:center}
+.toplist li::before{counter-increment:n;content:counter(n);color:var(--text3);font-weight:700;font-size:13px}
+.toplist small{display:block;color:var(--text3);font-size:12px}
+.toplist .amt{font-weight:700;font-variant-numeric:tabular-nums}
+/* detail table */
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools input,.tools select{padding:8px 12px;border-radius:10px;border:1px solid var(--axis);background:var(--surface);color:var(--text);font-size:14px}
+.tools input{flex:1;min-width:180px}
+.scroll{max-height:460px;overflow:auto}
+.scroll thead th{position:sticky;top:0;background:var(--surface)}
+.kind{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px}
+.k-수입{background:rgba(0,184,148,.15);color:var(--good-text)}
+.k-지출{background:var(--chip);color:var(--text2)}
+.k-저축{background:rgba(37,125,224,.15);color:var(--s1)}
+#tip{position:fixed;pointer-events:none;background:var(--text);color:var(--surface);font-size:12px;padding:7px 10px;border-radius:8px;opacity:0;transition:opacity .1s;z-index:20;white-space:nowrap;line-height:1.4}
+footer{color:var(--text3);font-size:12px;margin-top:32px;text-align:center}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi .val{font-size:20px}.card{padding:16px}.vchart,.vlabels{gap:12px}.hrow{grid-template-columns:76px 1fr 84px}.two{grid-template-columns:1fr}.brow{grid-template-columns:80px 1fr 120px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>2026 가계부 대시보드</h1>
+  <p class="sub">2026년 9월 1일 ~ 11월 30일 · 총 <b id="cnt"></b>건 · 원본: 가계부_2026_9-11월.xlsx</p>
+
+  <div class="filters" role="group" aria-label="기간 선택">
+    <span>기간</span>
+    <button class="btn" data-m="all" aria-pressed="true">3개월 전체</button>
+    <button class="btn" data-m="9" aria-pressed="false">9월</button>
+    <button class="btn" data-m="10" aria-pressed="false">10월</button>
+    <button class="btn" data-m="11" aria-pressed="false">11월</button>
+  </div>
+
+  <div class="grid kpis" id="kpis"></div>
+  <ul class="insights" id="insights"></ul>
+
+  <div class="card section">
+    <h2>월별 돈의 흐름</h2>
+    <p class="desc">들어온 돈(수입)에서 쓴 돈(지출)과 모은 돈(저축)을 빼면 남은 돈이에요. 마이너스면 그 달은 적자입니다.</p>
+    <div class="legend"><span><i class="dot" style="background:var(--s3)"></i>수입</span><span><i class="dot" style="background:var(--s2)"></i>지출</span><span><i class="dot" style="background:var(--s1)"></i>저축</span></div>
+    <div class="vchart" id="vchart"></div>
+    <div class="vlabels" id="vlabels"></div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h2>어디에 가장 많이 썼나</h2>
+      <p class="desc" id="catDesc">지출 분류별 합계 (큰 순서)</p>
+      <div id="cats"></div>
+    </div>
+    <div class="card">
+      <h2>예산 대비 사용률</h2>
+      <p class="desc" id="budDesc"></p>
+      <div id="budget"></div>
+    </div>
+  </div>
+
+  <div class="card section">
+    <h2>분류별 월간 추이</h2>
+    <p class="desc">색이 진할수록 그 달에 많이 쓴 항목이에요. ▲▼는 전월 대비 변화.</p>
+    <div style="overflow-x:auto"><table class="heat" id="heat"></table></div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h2>큰 지출 TOP 10</h2>
+      <p class="desc">한 번에 나간 금액이 큰 순서</p>
+      <ol class="toplist" id="top"></ol>
+    </div>
+    <div class="card">
+      <h2>결제수단별 지출</h2>
+      <p class="desc">어떤 카드·수단으로 주로 썼는지</p>
+      <div id="pays"></div>
+    </div>
+  </div>
+
+  <div class="card section">
+    <h2>전체 내역</h2>
+    <p class="desc">검색하거나 구분·분류로 좁혀 볼 수 있어요.</p>
+    <div class="tools">
+      <input id="q" type="search" placeholder="내용·메모 검색 (예: 스타벅스, 추석)">
+      <select id="fKind"><option value="">구분 전체</option><option>지출</option><option>수입</option><option>저축</option></select>
+      <select id="fCat"><option value="">분류 전체</option></select>
+    </div>
+    <div class="scroll"><table id="detail"></table></div>
+    <p class="desc" id="detailSum" style="margin:10px 0 0"></p>
+  </div>
+
+  <footer>엑셀 ‘가계부’ 시트의 내역을 그대로 집계했습니다. 예산은 ‘월별 요약’ 시트의 월 예산 기준.</footer>
+</div>
+<div id="tip" role="tooltip"></div>
+<script>
+// [날짜(엑셀 일련번호), 구분, 분류, 세부, 내용, 금액, 결제수단, 메모]
+const RAW = [
+[46266,"지출","교통","대중교통","기후동행카드 충전 (30일권)",55000,"국민체크카드",""],
+[46266,"지출","식비","점심","맘스터치",9200,"신한카드",""],
+[46266,"지출","카페/간식","커피","컴포즈커피",2000,"신한카드",""],
+[46266,"지출","의료/건강","운동","헬스장 3개월 등록",165000,"신한카드","9~11월"],
+[46266,"지출","식비","배달","쿠팡이츠 - 햄버거",15800,"현대카드",""],
+[46268,"지출","식비","점심","미분당",10500,"국민체크카드",""],
+[46268,"지출","카페/간식","커피","빽다방",2000,"국민체크카드",""],
+[46268,"지출","교통","기차","코레일 - KTX 서울↔부산 왕복",119600,"신한카드","추석 귀성"],
+[46269,"지출","식비","점심","샐러디",11400,"신한카드",""],
+[46269,"지출","술/모임","모임","대학 동기 모임 - 이자카야",48000,"신한카드",""],
+[46270,"지출","주거/통신","월세","월세",650000,"계좌이체",""],
+[46270,"지출","뷰티/미용","미용실","미용실 커트",22000,"신한카드",""],
+[46270,"지출","카페/간식","커피","스타벅스",11500,"신한카드",""],
+[46270,"지출","식비","장보기","쿠팡 로켓프레시",38020,"신한카드",""],
+[46270,"지출","식비","배달","배민 - 엽기떡볶이",22500,"신한카드",""],
+[46271,"지출","생활","생활용품","다이소",8000,"국민체크카드",""],
+[46271,"지출","생활","세탁","세탁소",8000,"현금",""],
+[46272,"지출","식비","점심","역전우동0410",9900,"신한카드",""],
+[46272,"지출","카페/간식","커피","빽다방",2000,"국민체크카드",""],
+[46273,"지출","식비","점심","역전우동0410",9900,"신한카드",""],
+[46273,"지출","카페/간식","커피","투썸플레이스",5500,"카카오페이",""],
+[46273,"지출","자기계발","도서","교보문고 - 업무 책 2권",38700,"신한카드",""],
+[46274,"지출","구독","OTT","넷플릭스",13500,"현대카드",""],
+[46274,"지출","식비","점심","팀 점심 (N빵)",15000,"카카오페이","팀장님 생일"],
+[46274,"지출","카페/간식","커피","컴포즈커피",2000,"국민체크카드",""],
+[46274,"지출","카페/간식","편의점","세븐일레븐",3800,"국민체크카드",""],
+[46274,"수입","기타수입","중고거래","당근마켓 - 안 쓰는 모니터 판매",45000,"계좌입금",""],
+[46275,"지출","식비","점심","회사 앞 백반집",10000,"신한카드",""],
+[46275,"지출","카페/간식","편의점","GS25",1800,"국민체크카드",""],
+[46276,"지출","구독","AI","Claude Pro",29410,"현대카드","해외결제 $20"],
+[46276,"지출","카페/간식","커피","빽다방",3500,"카카오페이",""],
+[46276,"지출","술/모임","모임","대학 동기 모임 - 이자카야",42000,"카카오페이",""],
+[46276,"지출","교통","택시","카카오T 택시",21300,"신한카드","모임 끝나고"],
+[46277,"지출","경조사/선물","축의금","회사 동기 결혼식 축의금",100000,"현금",""],
+[46277,"지출","식비","장보기","컬리",33780,"현대카드",""],
+[46278,"지출","문화/여가","영화","CGV 용산아이파크몰",15000,"신한카드",""],
+[46278,"지출","카페/간식","디저트","CGV 팝콘 콤보",9500,"신한카드",""],
+[46278,"지출","생활","세탁","세탁소",8000,"현금",""],
+[46279,"지출","구독","OTT","유튜브 프리미엄",14900,"신한카드",""],
+[46279,"지출","식비","점심","홍콩반점",9500,"신한카드",""],
+[46279,"지출","카페/간식","커피","빽다방",3500,"신한카드",""],
+[46279,"지출","식비","배달","쿠팡이츠 - 샐러드",16400,"신한카드",""],
+[46280,"지출","식비","점심","백채김치찌개",10000,"신한카드",""],
+[46280,"지출","의료/건강","약국","약국 - 영양제",23000,"신한카드",""],
+[46281,"지출","구독","AI","ChatGPT Plus",29520,"현대카드","해외결제 $20"],
+[46281,"지출","식비","점심","홍콩반점",9500,"신한카드",""],
+[46281,"지출","카페/간식","커피","투썸플레이스",5500,"카카오페이",""],
+[46281,"지출","쇼핑","전자기기","쿠팡 - 블루투스 키보드",45900,"신한카드",""],
+[46282,"지출","구독","멤버십","쿠팡 와우 멤버십",7890,"신한카드",""],
+[46282,"지출","식비","점심","미분당",11500,"국민체크카드",""],
+[46282,"지출","카페/간식","커피","컴포즈커피",3300,"신한카드",""],
+[46282,"지출","식비","배달","쿠팡이츠 - 마라탕",21500,"신한카드",""],
+[46283,"지출","식비","점심","맘스터치",10400,"국민체크카드",""],
+[46283,"지출","카페/간식","커피","메가MGC커피",3900,"카카오페이",""],
+[46283,"지출","술/모임","회식","팀 회식 2차 (N빵)",30000,"카카오페이",""],
+[46284,"지출","경조사/선물","축의금","대학 친구 결혼식 축의금",100000,"계좌이체","못 가서 계좌로"],
+[46284,"지출","식비","장보기","컬리",27850,"현대카드",""],
+[46285,"지출","뷰티/미용","화장품","올리브영",27800,"국민체크카드",""],
+[46286,"지출","주거/통신","휴대폰","SKT 휴대폰 요금",58300,"신한카드",""],
+[46286,"지출","식비","점심","홍콩반점",8500,"국민체크카드",""],
+[46286,"지출","카페/간식","커피","컴포즈커피",3300,"신한카드",""],
+[46287,"지출","카페/간식","커피","메가MGC커피",2000,"신한카드",""],
+[46287,"지출","카페/간식","편의점","GS25",4500,"국민체크카드",""],
+[46287,"지출","경조사/선물","선물","홍삼 선물세트 (부모님)",69000,"신한카드","추석"],
+[46287,"지출","식비","배달","배민 - 족발",36000,"신한카드",""],
+[46288,"수입","급여","월급","9월 급여",3184270,"계좌입금","추석 연휴라 23일 입금"],
+[46288,"수입","상여","명절 상여","추석 상여금",300000,"계좌입금",""],
+[46288,"지출","경조사/선물","용돈","부모님 용돈",300000,"계좌이체","추석"],
+[46288,"지출","식비","점심","농민백암순대",11000,"신한카드",""],
+[46288,"지출","카페/간식","커피","빽다방",3500,"신한카드",""],
+[46288,"지출","카페/간식","편의점","서울역 편의점",6300,"국민체크카드","부산 가는 길"],
+[46289,"지출","경조사/선물","용돈","조카 용돈",50000,"현금","추석"],
+[46291,"지출","경조사/선물","선물","부산 어묵 (회사 사람들 선물)",32000,"신한카드",""],
+[46292,"지출","식비","외식","성수 브런치",42000,"신한카드",""],
+[46293,"저축","적금","자동이체","적금 자동이체",500000,"자동이체","연휴라 28일에 빠져나감"],
+[46293,"저축","청약","자동이체","주택청약 납입",100000,"자동이체",""],
+[46293,"저축","투자","ISA","ISA 계좌 이체 (ETF 적립)",300000,"계좌이체",""],
+[46293,"지출","주거/통신","관리비","관리비 (8월분)",98400,"자동이체","에어컨 많이 씀"],
+[46293,"지출","식비","점심","회사 앞 백반집",9000,"신한카드",""],
+[46293,"지출","카페/간식","커피","스타벅스",6800,"신한카드",""],
+[46294,"지출","카페/간식","커피","빽다방",3500,"카카오페이",""],
+[46295,"지출","주거/통신","가스","도시가스 (8월분)",9870,"자동이체",""],
+[46295,"지출","식비","점심","백채김치찌개",10500,"신한카드",""],
+[46295,"지출","카페/간식","커피","빽다방",2000,"국민체크카드",""],
+[46295,"지출","카페/간식","편의점","세븐일레븐",1800,"국민체크카드",""],
+[46296,"지출","교통","대중교통","기후동행카드 충전 (30일권)",55000,"국민체크카드",""],
+[46296,"지출","구독","OTT","티빙",9500,"신한카드","가을야구 보려고"],
+[46296,"지출","식비","점심","본죽&비빔밥",11000,"국민체크카드",""],
+[46296,"지출","카페/간식","편의점","GS25",2700,"국민체크카드",""],
+[46296,"지출","식비","배달","배민 - BHC 치킨",29000,"신한카드",""],
+[46297,"지출","식비","점심","농민백암순대",11000,"신한카드",""],
+[46298,"지출","식비","외식","망원동 돈까스",22000,"신한카드",""],
+[46299,"지출","생활","생활용품","쿠팡 - 세제 · 휴지",27800,"신한카드",""],
+[46299,"지출","카페/간식","커피","스타벅스",6300,"카카오페이",""],
+[46300,"지출","주거/통신","월세","월세",650000,"계좌이체",""],
+[46301,"지출","식비","점심","맘스터치",9200,"국민체크카드",""],
+[46302,"지출","식비","점심","샐러디",11400,"신한카드",""],
+[46302,"지출","카페/간식","커피","메가MGC커피",3900,"신한카드",""],
+[46303,"지출","식비","점심","서브웨이",9300,"신한카드",""],
+[46303,"지출","카페/간식","커피","컴포즈커피",2000,"신한카드",""],
+[46304,"지출","구독","OTT","넷플릭스",13500,"현대카드",""],
+[46304,"지출","카페/간식","커피","스타벅스",5200,"신한카드",""],
+[46304,"지출","식비","배달","배민 - 엽기떡볶이",24500,"현대카드",""],
+[46305,"지출","문화/여가","스포츠","야구 직관 티켓 (잠실)",22000,"신한카드","가을야구"],
+[46305,"지출","생활","세탁","세탁소",8000,"현금",""],
+[46305,"지출","술/모임","모임","야구장 치킨 + 맥주",31000,"현대카드",""],
+[46306,"지출","구독","AI","Claude Pro",29780,"현대카드",""],
+[46306,"지출","쇼핑","의류","무신사 - 가을 니트",59900,"현대카드",""],
+[46308,"지출","식비","점심","미분당",10500,"국민체크카드",""],
+[46308,"지출","카페/간식","커피","스타벅스",6300,"신한카드",""],
+[46309,"지출","구독","OTT","유튜브 프리미엄",14900,"신한카드",""],
+[46309,"지출","식비","점심","버거킹",11900,"국민체크카드",""],
+[46309,"지출","카페/간식","커피","메가MGC커피",3900,"신한카드",""],
+[46309,"지출","식비","배달","배민 - 족발",36000,"신한카드","야근"],
+[46310,"지출","경조사/선물","조의금","팀장님 부친상 조의금",50000,"계좌이체",""],
+[46310,"지출","식비","점심","맘스터치",10400,"국민체크카드",""],
+[46310,"지출","카페/간식","커피","투썸플레이스",5500,"신한카드",""],
+[46310,"지출","카페/간식","편의점","세븐일레븐",1800,"국민체크카드",""],
+[46311,"지출","구독","AI","ChatGPT Plus",29880,"현대카드","이번 달까지만 쓰고 해지"],
+[46311,"지출","카페/간식","커피","스타벅스",6800,"카카오페이",""],
+[46312,"지출","구독","멤버십","쿠팡 와우 멤버십",7890,"신한카드",""],
+[46312,"지출","식비","장보기","쿠팡 로켓프레시",38790,"신한카드",""],
+[46312,"지출","술/모임","모임","고깃집 (4명, 내가 결제)",152000,"신한카드","3명 더치페이 받기로"],
+[46313,"수입","기타수입","정산","더치페이 받음 (고깃집 3명)",114000,"계좌입금",""],
+[46313,"지출","식비","외식","성수 브런치",21000,"현대카드",""],
+[46313,"지출","뷰티/미용","미용실","미용실 커트",22000,"신한카드",""],
+[46313,"지출","카페/간식","커피","투썸플레이스",5500,"카카오페이",""],
+[46314,"지출","카페/간식","커피","스타벅스",6300,"카카오페이",""],
+[46315,"지출","카페/간식","커피","메가MGC커피",2000,"카카오페이",""],
+[46315,"지출","자기계발","강의","온라인 강의 - 엑셀 데이터 분석",59000,"신한카드",""],
+[46316,"지출","주거/통신","휴대폰","SKT 휴대폰 요금",58300,"신한카드",""],
+[46317,"지출","식비","점심","김밥천국",7500,"카카오페이",""],
+[46317,"지출","카페/간식","커피","컴포즈커피",3300,"신한카드",""],
+[46318,"수입","급여","월급","10월 급여",3184270,"계좌입금","25일이 일요일이라 23일 입금"],
+[46318,"지출","식비","점심","역전우동0410",7900,"신한카드",""],
+[46318,"지출","카페/간식","편의점","GS25",2700,"국민체크카드",""],
+[46319,"지출","경조사/선물","선물","친구 생일 선물 (카카오톡 선물하기)",32000,"카카오페이",""],
+[46319,"지출","문화/여가","도서","교보문고 - 소설",16800,"신한카드",""],
+[46319,"지출","식비","장보기","컬리",32220,"현대카드",""],
+[46319,"지출","식비","배달","배민 - 김치찜",23000,"신한카드",""],
+[46320,"지출","식비","외식","연남동 파스타",36000,"현대카드",""],
+[46320,"지출","쇼핑","의류","나이키 운동화",119000,"현대카드","2개월 할부"],
+[46320,"지출","카페/간식","커피","망원동 동네 카페",6000,"카카오페이",""],
+[46320,"지출","식비","배달","쿠팡이츠 - 샐러드",16400,"현대카드",""],
+[46320,"지출","술/모임","혼술","편의점 맥주 4캔",12000,"국민체크카드",""],
+[46321,"저축","적금","자동이체","적금 자동이체",500000,"자동이체",""],
+[46321,"저축","청약","자동이체","주택청약 납입",100000,"자동이체",""],
+[46321,"저축","투자","ISA","ISA 계좌 이체 (ETF 적립)",300000,"계좌이체",""],
+[46321,"지출","주거/통신","관리비","관리비 (9월분)",87300,"자동이체",""],
+[46321,"지출","식비","배달","배민 - 피자",26900,"현대카드",""],
+[46322,"지출","식비","점심","본죽&비빔밥",11000,"신한카드",""],
+[46322,"지출","의료/건강","병원","이비인후과",5800,"국민체크카드","감기"],
+[46322,"지출","의료/건강","약국","약국",4200,"국민체크카드",""],
+[46322,"지출","카페/간식","커피","메가MGC커피",3900,"국민체크카드",""],
+[46323,"지출","식비","점심","미분당",10500,"신한카드",""],
+[46324,"지출","식비","점심","한솥도시락",8500,"국민체크카드",""],
+[46324,"지출","카페/간식","커피","컴포즈커피",3300,"국민체크카드",""],
+[46324,"지출","카페/간식","편의점","CU",5600,"국민체크카드",""],
+[46325,"지출","주거/통신","가스","도시가스 (9월분)",11240,"자동이체",""],
+[46325,"지출","식비","점심","백채김치찌개",10000,"신한카드",""],
+[46325,"지출","카페/간식","커피","컴포즈커피",2000,"카카오페이",""],
+[46325,"지출","술/모임","모임","대학 동기 모임 - 이자카야",48000,"신한카드",""],
+[46326,"지출","교통","대중교통","기후동행카드 충전 (30일권)",55000,"국민체크카드",""],
+[46326,"지출","식비","외식","망원동 칼국수",9000,"신한카드",""],
+[46326,"지출","술/모임","혼술","편의점 맥주 4캔",12000,"국민체크카드",""],
+[46327,"지출","구독","OTT","티빙",9500,"신한카드",""],
+[46327,"지출","카페/간식","커피","투썸플레이스",5500,"카카오페이",""],
+[46327,"지출","식비","배달","쿠팡이츠 - 샐러드",16400,"현대카드",""],
+[46328,"지출","식비","점심","맘스터치",10400,"신한카드",""],
+[46328,"지출","카페/간식","커피","투썸플레이스",5000,"국민체크카드",""],
+[46329,"지출","식비","점심","김밥천국",7500,"국민체크카드",""],
+[46329,"지출","카페/간식","커피","메가MGC커피",2000,"카카오페이",""],
+[46329,"지출","자기계발","도서","AI 활용 책",22500,"신한카드",""],
+[46330,"지출","식비","점심","본죽&비빔밥",11000,"카카오페이",""],
+[46330,"지출","카페/간식","커피","컴포즈커피",2000,"카카오페이",""],
+[46331,"지출","주거/통신","월세","월세",650000,"계좌이체",""],
+[46331,"지출","식비","점심","버거킹",11900,"신한카드",""],
+[46331,"지출","카페/간식","커피","컴포즈커피",3300,"신한카드",""],
+[46331,"지출","식비","배달","배민 - 김치찜",23000,"신한카드",""],
+[46332,"지출","식비","점심","미분당",11500,"국민체크카드",""],
+[46333,"지출","문화/여가","취미","볼링 (친구들)",12000,"카카오페이",""],
+[46333,"지출","식비","배달","배민 - BHC 치킨",29000,"신한카드",""],
+[46334,"지출","생활","생활용품","다이소",12000,"국민체크카드",""],
+[46334,"지출","생활","생활용품","다이소",12000,"국민체크카드",""],
+[46334,"지출","식비","배달","배민 - 피자",26900,"현대카드",""],
+[46335,"지출","구독","OTT","넷플릭스",13500,"현대카드",""],
+[46335,"지출","식비","점심","회사 앞 백반집",10000,"국민체크카드",""],
+[46335,"지출","카페/간식","커피","투썸플레이스",7900,"카카오페이",""],
+[46336,"지출","식비","배달","배민 - 김치찜",21000,"신한카드","야근"],
+[46337,"지출","구독","AI","Claude Pro",29950,"현대카드",""],
+[46337,"지출","식비","점심","회사 앞 백반집",10000,"신한카드",""],
+[46337,"지출","경조사/선물","선물","빼빼로 (팀원들 나눔)",18000,"국민체크카드","빼빼로데이"],
+[46337,"지출","카페/간식","커피","스타벅스",4700,"국민체크카드",""],
+[46338,"지출","식비","점심","본죽&비빔밥",12000,"신한카드",""],
+[46338,"지출","식비","배달","쿠팡이츠 - 샐러드",16400,"신한카드","야근"],
+[46338,"지출","교통","택시","카카오T 택시",16300,"신한카드","야근"],
+[46339,"지출","카페/간식","커피","컴포즈커피",3300,"카카오페이",""],
+[46339,"지출","식비","배달","배민 - 피자",29900,"현대카드",""],
+[46340,"지출","구독","OTT","유튜브 프리미엄",14900,"신한카드",""],
+[46340,"지출","경조사/선물","선물","엄마 생신 선물 (화장품 세트)",89000,"신한카드",""],
+[46340,"지출","경조사/선물","선물","엄마 생신 가족 식사",138000,"현대카드","서울로 올라오심"],
+[46341,"지출","생활","생활용품","쿠팡 - 세제 · 휴지",31400,"신한카드",""],
+[46341,"지출","식비","배달","배민 - 김치찜",23000,"신한카드",""],
+[46342,"지출","식비","점심","회사 앞 백반집",9000,"신한카드",""],
+[46342,"지출","카페/간식","커피","빽다방",3500,"신한카드",""],
+[46342,"지출","식비","배달","배민 - 엽기떡볶이",22500,"현대카드",""],
+[46343,"지출","구독","멤버십","쿠팡 와우 멤버십",7890,"신한카드",""],
+[46343,"지출","식비","점심","서브웨이",10800,"카카오페이",""],
+[46343,"지출","의료/건강","치과","치과 스케일링",17800,"신한카드",""],
+[46343,"지출","식비","배달","배민 - 족발",39000,"신한카드",""],
+[46344,"지출","식비","점심","역전우동0410",9900,"신한카드",""],
+[46344,"지출","카페/간식","커피","빽다방",3500,"국민체크카드",""],
+[46345,"지출","카페/간식","커피","빽다방",3500,"카카오페이",""],
+[46346,"지출","식비","점심","버거킹",10900,"신한카드",""],
+[46346,"지출","카페/간식","커피","컴포즈커피",2000,"신한카드",""],
+[46346,"지출","술/모임","회식","팀 회식 2차 (N빵)",30000,"카카오페이",""],
+[46347,"지출","주거/통신","휴대폰","SKT 휴대폰 요금",58300,"신한카드",""],
+[46347,"지출","문화/여가","전시","성수 팝업 전시",18000,"신한카드",""],
+[46347,"지출","식비","장보기","홈플러스 합정점",34660,"신한카드",""],
+[46348,"지출","식비","외식","동네 중국집",16000,"신한카드",""],
+[46348,"지출","뷰티/미용","미용실","미용실 커트",22000,"신한카드",""],
+[46348,"지출","카페/간식","커피","연남동 디저트 카페",8500,"신한카드",""],
+[46349,"지출","식비","점심","맘스터치",10400,"국민체크카드",""],
+[46349,"지출","카페/간식","편의점","CU",1800,"국민체크카드",""],
+[46349,"지출","식비","배달","배민 - 족발",36000,"현대카드","야근"],
+[46349,"지출","교통","택시","카카오T 택시",16300,"신한카드","야근"],
+[46350,"지출","카페/간식","커피","메가MGC커피",2000,"카카오페이",""],
+[46350,"지출","카페/간식","편의점","CU",2700,"국민체크카드",""],
+[46350,"지출","식비","배달","쿠팡이츠 - 햄버거",17400,"신한카드","야근"],
+[46350,"지출","교통","택시","카카오T 택시",16300,"신한카드","야근"],
+[46351,"수입","급여","월급","11월 급여",3184270,"계좌입금",""],
+[46351,"지출","주거/통신","관리비","관리비 (10월분)",76900,"자동이체",""],
+[46351,"지출","식비","점심","미분당",11500,"신한카드",""],
+[46351,"지출","카페/간식","커피","컴포즈커피",2000,"카카오페이",""],
+[46351,"지출","카페/간식","편의점","세븐일레븐",2400,"국민체크카드",""],
+[46352,"저축","적금","자동이체","적금 자동이체",500000,"자동이체",""],
+[46352,"저축","청약","자동이체","주택청약 납입",100000,"자동이체",""],
+[46352,"저축","투자","ISA","ISA 계좌 이체 (ETF 적립)",300000,"계좌이체",""],
+[46352,"지출","식비","점심","맘스터치",10400,"국민체크카드",""],
+[46352,"지출","카페/간식","편의점","CU",4500,"국민체크카드",""],
+[46352,"지출","뷰티/미용","화장품","올리브영 (블프 세일)",32300,"국민체크카드",""],
+[46353,"지출","쇼핑","전자기기","무선 이어폰 (블프 할인)",179000,"신한카드","3개월 할부"],
+[46353,"지출","식비","점심","회사 앞 백반집",9000,"국민체크카드",""],
+[46353,"지출","카페/간식","커피","메가MGC커피",3500,"카카오페이",""],
+[46353,"지출","술/모임","모임","친구들 송년회 - 고깃집 (4명, 내가 결제)",180000,"현대카드","3명 더치페이 받기로"],
+[46353,"지출","교통","택시","카카오T 택시",23800,"신한카드","송년회 끝나고"],
+[46354,"수입","기타수입","정산","더치페이 받음 (송년회 3명)",135000,"계좌입금",""],
+[46354,"지출","쇼핑","의류","무신사 블프 - 숏패딩",169000,"현대카드","3개월 할부"],
+[46354,"지출","카페/간식","커피","연남동 디저트 카페",8500,"신한카드",""],
+[46354,"지출","식비","장보기","쿠팡 로켓프레시",28470,"신한카드",""],
+[46355,"지출","식비","외식","성수 브런치",42000,"신한카드",""],
+[46355,"지출","쇼핑","의류","유니클로 - 히트텍 2장",39800,"국민체크카드",""],
+[46355,"지출","카페/간식","커피","투썸플레이스",5500,"카카오페이",""],
+[46356,"지출","주거/통신","가스","도시가스 (10월분)",18630,"자동이체",""],
+[46356,"지출","교통","대중교통","기후동행카드 충전 (30일권)",55000,"국민체크카드",""],
+[46356,"지출","식비","점심","버거킹",11900,"신한카드",""],
+[46356,"지출","카페/간식","커피","스타벅스",6300,"카카오페이",""],
+[46356,"지출","카페/간식","편의점","CU",1800,"국민체크카드",""],
+];
+const BUDGET = {"식비":420000,"카페/간식":100000,"술/모임":120000,"생활":80000,"쇼핑":120000,"교통":130000,"주거/통신":900000,"구독":60000,"의료/건강":80000,"문화/여가":60000,"경조사/선물":100000,"자기계발":60000,"뷰티/미용":60000};
+const CATS = Object.keys(BUDGET);
+const MONTHS = [9,10,11];
+
+const rows = RAW.map(r=>{
+  const d = new Date(Date.UTC(1899,11,30) + r[0]*864e5);
+  return {date:d, m:d.getUTCMonth()+1, day:d.getUTCDate(), kind:r[1], cat:r[2], sub:r[3], item:r[4], amt:r[5], pay:r[6], memo:r[7]};
+});
+const won = n => (n<0?"−":"") + Math.abs(Math.round(n)).toLocaleString("ko-KR") + "원";
+const man = n => { const a=Math.abs(n); const s = a>=10000 ? (a/10000).toLocaleString("ko-KR",{maximumFractionDigits:a>=1e6?0:1})+"만" : a.toLocaleString("ko-KR"); return (n<0?"−":"")+s; };
+const sum = (arr,f=()=>true) => arr.filter(f).reduce((s,r)=>s+r.amt,0);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+$("cnt").textContent = rows.length;
+
+let month = "all";
+const inRange = r => month==="all" || r.m===+month;
+const label = () => month==="all" ? "3개월" : month+"월";
+const nMonths = () => month==="all" ? 3 : 1;
+
+function monthStats(m){
+  const f = r=>r.m===m;
+  const inc=sum(rows,r=>f(r)&&r.kind==="수입"), exp=sum(rows,r=>f(r)&&r.kind==="지출"), sav=sum(rows,r=>f(r)&&r.kind==="저축");
+  return {m,inc,exp,sav,left:inc-exp-sav};
+}
+
+function renderKPIs(){
+  const R=rows.filter(inRange);
+  const inc=sum(R,r=>r.kind==="수입"), exp=sum(R,r=>r.kind==="지출"), sav=sum(R,r=>r.kind==="저축"), left=inc-exp-sav;
+  const rate = inc? sav/inc : 0;
+  const k = (lab,color,val,note,cls="") => `<div class="card kpi"><div class="label">${color?`<i class="dot" style="background:${color}"></i>`:""}${lab}</div><div class="val ${cls}">${val}</div><div class="note">${note}</div></div>`;
+  $("kpis").innerHTML =
+    k("수입","var(--s3)",won(inc), month==="all"?`월평균 ${won(inc/3)}`:"급여·상여·기타") +
+    k("지출","var(--s2)",won(exp), month==="all"?`월평균 ${won(exp/3)}`:`하루 평균 ${won(exp/30)}`) +
+    k("저축","var(--s1)",won(sav),"적금·청약·ISA") +
+    k("남은 돈",null,(left<0?"▼ ":"▲ ")+won(left), left<0?"적자 — 수입보다 더 씀":"흑자 — 수입 안에서 씀", left<0?"neg":"pos") +
+    k("저축률",null,(rate*100).toFixed(1)+"%","저축 ÷ 수입");
+}
+
+function renderInsights(){
+  const ms = MONTHS.map(monthStats);
+  const items=[];
+  const deficit = ms.filter(s=>s.left<0);
+  if(month==="all"){
+    items.push(["⚠",`3개월 중 <b>${deficit.length}개월이 적자</b>예요 (${deficit.map(s=>s.m+"월 "+won(s.left)).join(", ")}). 3개월 합계로는 <b class="neg">${won(ms.reduce((a,s)=>a+s.left,0))}</b>.`]);
+  } else {
+    const s=ms.find(x=>x.m===+month);
+    items.push([s.left<0?"⚠":"✓", `${month}월은 <b class="${s.left<0?"neg":"pos"}">${s.left<0?"적자 "+won(s.left):"흑자 "+won(s.left)}</b>. 수입 ${won(s.inc)} 중 ${(s.exp/s.inc*100).toFixed(0)}%를 지출했어요.`]);
+  }
+  // biggest category
+  const R=rows.filter(r=>inRange(r)&&r.kind==="지출");
+  const bycat = CATS.map(c=>[c,sum(R,r=>r.cat===c)]).sort((a,b)=>b[1]-a[1]);
+  const tot=sum(R);
+  items.push(["①",`가장 큰 지출은 <b>${bycat[0][0]}</b>(${won(bycat[0][1])}, ${(bycat[0][1]/tot*100).toFixed(0)}%), 다음은 <b>${bycat[1][0]}</b>(${(bycat[1][1]/tot*100).toFixed(0)}%).`]);
+  // budget overs
+  const n=nMonths();
+  const overs = CATS.map(c=>[c,sum(R,r=>r.cat===c)/n/BUDGET[c]]).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]);
+  if(overs.length) items.push(["!",`예산을 넘긴 분류 ${overs.length}개: ${overs.map(o=>`<b>${o[0]}</b> ${(o[1]*100).toFixed(0)}%`).join(", ")}${month==="all"?" (월평균 기준)":""}.`]);
+  if(month==="all"){
+    const shop=ms.map(s=>sum(rows,r=>r.m===s.m&&r.cat==="쇼핑"));
+    items.push(["↗",`<b>쇼핑</b>이 9월 ${won(shop[0])} → 10월 ${won(shop[1])} → 11월 ${won(shop[2])}로 계속 늘고 있어요.`]);
+  }
+  $("insights").innerHTML = items.map(i=>`<li><span class="ic">${i[0]}</span><span>${i[1]}</span></li>`).join("");
+}
+
+function renderMonthly(){
+  const ms = MONTHS.map(monthStats);
+  const max = Math.max(...ms.map(s=>s.inc));
+  const bar=(v,color,name,m)=>`<div class="vbar" style="height:${v/max*88}%;background:${color};opacity:${month==="all"||+month===m?1:.3}" data-tip="${m}월 ${name}<br><b>${won(v)}</b>"><b>${man(v)}</b></div>`;
+  $("vchart").innerHTML = ms.map(s=>`<div class="vgroup"><div class="vbars">${bar(s.inc,"var(--s3)","수입",s.m)}${bar(s.exp,"var(--s2)","지출",s.m)}${bar(s.sav,"var(--s1)","저축",s.m)}</div></div>`).join("");
+  $("vlabels").innerHTML = ms.map(s=>`<div><b style="color:var(--text)">${s.m}월</b><br><span class="left ${s.left<0?"neg":"pos"}">남은 돈 ${won(s.left)}</span></div>`).join("");
+}
+
+function hbars(el, pairs, unit){
+  const max=Math.max(...pairs.map(p=>p[1]),1), tot=pairs.reduce((a,p)=>a+p[1],0);
+  $(el).innerHTML = pairs.map(p=>`<div class="hrow" data-tip="${esc(p[0])}<br><b>${won(p[1])}</b> · ${(p[1]/tot*100).toFixed(1)}%"><div class="name">${esc(p[0])}</div><div class="track"><div class="fill" style="width:${p[1]/max*100}%"></div></div><div class="num">${won(p[1])}</div></div>`).join("");
+}
+
+function renderCats(){
+  const R=rows.filter(r=>inRange(r)&&r.kind==="지출");
+  hbars("cats", CATS.map(c=>[c,sum(R,r=>r.cat===c)]).filter(p=>p[1]>0).sort((a,b)=>b[1]-a[1]));
+  $("catDesc").textContent = `${label()} 지출 분류별 합계 (총 ${won(sum(R))})`;
+}
+
+function renderBudget(){
+  const R=rows.filter(r=>inRange(r)&&r.kind==="지출"), n=nMonths();
+  $("budDesc").innerHTML = month==="all" ? "월평균 지출 ÷ 월 예산. 세로선이 예산(100%)이에요." : `${month}월 지출 ÷ 월 예산. 세로선이 예산(100%)이에요.`;
+  const list = CATS.map(c=>{const v=sum(R,r=>r.cat===c)/n; return [c,v,BUDGET[c],v/BUDGET[c]];}).sort((a,b)=>b[3]-a[3]);
+  const scale = Math.max(1.2, ...list.map(x=>x[3]));
+  $("budget").innerHTML = list.map(([c,v,b,p])=>{
+    const color = p>1?"var(--crit)":p>=.9?"var(--warn)":"var(--good)";
+    const tag = p>1?`<span class="tag over">▲ 초과</span>`:p>=.9?`<span class="tag near">주의</span>`:"";
+    return `<div class="brow" data-tip="${c}<br>${month==="all"?"월평균 ":""}사용 ${won(v)} / 예산 ${won(b)}<br><b>${p>1?"예산 초과 "+won(v-b):"남은 예산 "+won(b-v)}</b>"><div class="name">${c}</div><div class="btrack"><div class="bfill" style="width:${p/scale*100}%;background:${color}"></div><div class="bline" style="left:${100/scale}%"></div></div><div class="bnum">${(p*100).toFixed(0)}%${tag}</div></div>`;
+  }).join("");
+}
+
+function renderHeat(){
+  const E=rows.filter(r=>r.kind==="지출");
+  const data = CATS.map(c=>[c,...MONTHS.map(m=>sum(E,r=>r.cat===c&&r.m===m))]);
+  const max = Math.max(...data.flatMap(d=>d.slice(1)));
+  const mix = t => `color-mix(in oklab, var(--seq-hi) ${Math.round(t*100)}%, var(--seq-lo))`;
+  let h = `<thead><tr><th>분류</th>${MONTHS.map(m=>`<th>${m}월</th>`).join("")}<th>3개월 합계</th><th>월 예산</th></tr></thead><tbody>`;
+  for(const d of data){
+    h += `<tr><td>${d[0]}</td>` + d.slice(1).map((v,i)=>{
+      const t=Math.sqrt(v/max); const prev=i?d[i]:null;
+      const ch = prev===null||prev===0 ? "" : v>prev ? ` <small style="opacity:.8">▲</small>` : v<prev ? ` <small style="opacity:.8">▼</small>` : "";
+      return `<td class="c" style="background:${mix(t)};color:${t>.55?"#fff":"var(--text)"}" data-tip="${d[0]} · ${MONTHS[i]}월<br><b>${won(v)}</b>">${man(v)}${ch}</td>`;
+    }).join("") + `<td><b>${won(d[1]+d[2]+d[3])}</b></td><td style="color:var(--text2)">${man(BUDGET[d[0]])}</td></tr>`;
+  }
+  const tots=MONTHS.map(m=>sum(E,r=>r.m===m));
+  h += `<tr><td><b>합계</b></td>${tots.map(t=>`<td><b>${man(t)}</b></td>`).join("")}<td><b>${won(tots.reduce((a,b)=>a+b,0))}</b></td><td style="color:var(--text2)">${man(Object.values(BUDGET).reduce((a,b)=>a+b,0))}</td></tr></tbody>`;
+  $("heat").innerHTML=h;
+}
+
+function renderTop(){
+  const R=rows.filter(r=>inRange(r)&&r.kind==="지출").sort((a,b)=>b.amt-a.amt).slice(0,10);
+  $("top").innerHTML = R.map(r=>`<li><div>${esc(r.item)}<small>${r.m}/${r.day} · ${r.cat}${r.memo?" · "+esc(r.memo):""}</small></div><div class="amt">${won(r.amt)}</div></li>`).join("");
+}
+function renderPays(){
+  const R=rows.filter(r=>inRange(r)&&r.kind==="지출");
+  const pays=[...new Set(R.map(r=>r.pay))];
+  hbars("pays", pays.map(p=>[p,sum(R,r=>r.pay===p)]).sort((a,b)=>b[1]-a[1]));
+}
+
+const cats=[...new Set(rows.map(r=>r.cat))];
+$("fCat").innerHTML += cats.map(c=>`<option>${c}</option>`).join("");
+function renderDetail(){
+  const q=$("q").value.trim().toLowerCase(), k=$("fKind").value, c=$("fCat").value;
+  const R=rows.filter(r=>inRange(r)&&(!k||r.kind===k)&&(!c||r.cat===c)&&(!q||(r.item+r.memo+r.sub+r.cat+r.pay).toLowerCase().includes(q)));
+  $("detail").innerHTML = `<thead><tr><th>날짜</th><th style="text-align:left">구분</th><th style="text-align:left">분류</th><th style="text-align:left">내용</th><th style="text-align:left">결제수단</th><th>금액</th></tr></thead><tbody>` +
+    R.map(r=>`<tr><td>${r.m}/${r.day}</td><td style="text-align:left"><span class="kind k-${r.kind}">${r.kind}</span></td><td style="text-align:left">${r.cat}</td><td style="text-align:left">${esc(r.item)}${r.memo?`<br><small style="color:var(--text3)">${esc(r.memo)}</small>`:""}</td><td style="text-align:left;color:var(--text2)">${r.pay}</td><td><b>${won(r.amt)}</b></td></tr>`).join("") + "</tbody>";
+  const by=k2=>sum(R,r=>r.kind===k2);
+  $("detailSum").textContent = `${R.length}건 · 지출 ${won(by("지출"))} · 수입 ${won(by("수입"))} · 저축 ${won(by("저축"))}`;
+}
+["q","fKind","fCat"].forEach(id=>$(id).addEventListener("input",renderDetail));
+
+function renderAll(){renderKPIs();renderInsights();renderMonthly();renderCats();renderBudget();renderHeat();renderTop();renderPays();renderDetail();}
+document.querySelectorAll(".btn").forEach(b=>b.addEventListener("click",()=>{
+  month=b.dataset.m; document.querySelectorAll(".btn").forEach(x=>x.setAttribute("aria-pressed",x===b)); renderAll();
+}));
+renderAll();
+
+// tooltip
+const tip=$("tip");
+document.addEventListener("mousemove",e=>{
+  const t=e.target.closest("[data-tip]");
+  if(!t){tip.style.opacity=0;return;}
+  tip.innerHTML=t.dataset.tip; tip.style.opacity=1;
+  const w=tip.offsetWidth; let x=e.clientX+14; if(x+w>innerWidth-8) x=e.clientX-w-14;
+  tip.style.left=x+"px"; tip.style.top=(e.clientY+14)+"px";
+});
+</script>
+</body>
+</html>
