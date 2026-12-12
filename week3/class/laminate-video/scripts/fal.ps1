@@ -1,6 +1,6 @@
 ﻿# fal.ai 큐 API 호출 도우미. 키는 저장소 루트의 .env (FAL_KEY=...) 에서 읽는다.
 $ErrorActionPreference = 'Stop'
-$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $envLine = Get-Content (Join-Path $RepoRoot '.env') | Where-Object { $_ -match '^FAL_KEY=' } | Select-Object -First 1
 if (-not $envLine) { throw '.env 에 FAL_KEY 가 없습니다.' }
 $script:FalHeaders = @{ Authorization = 'Key ' + ($envLine -replace '^FAL_KEY=', '').Trim() }
