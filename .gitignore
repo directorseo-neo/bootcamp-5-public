@@ -3,3 +3,6 @@
 
 # Claude 개인 설정
 .claude/
+
+# 환경 변수 (API 키 등 비밀값)
+.env
