@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3주차 첫 페이지</title>
+  <style>
+    body {
+      font-family: "Pretendard", "Malgun Gothic", sans-serif;
+      max-width: 720px;
+      margin: 60px auto;
+      padding: 0 20px;
+      line-height: 1.7;
+      color: #fff;
+      background: #d32f2f;
+    }
+    h1 { font-size: 2rem; margin-bottom: 0.2em; }
+    .subtitle { color: rgba(255, 255, 255, 0.85); margin-top: 0; }
+    h2 { margin-top: 2em; border-bottom: 1px solid rgba(255, 255, 255, 0.5); padding-bottom: 0.3em; }
+    button {
+      margin-top: 1.5em;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: bold;
+      color: #d32f2f;
+      background: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background: #ffe5e5; }
+    footer { margin-top: 3em; font-size: 0.9rem; color: rgba(255, 255, 255, 0.85); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>안녕하세요, 3주차입니다</h1>
+    <p class="subtitle">부트캠프 5기 · 간단한 HTML 페이지</p>
+  </header>
+
+  <main>
+    <h2>소개</h2>
+    <p>이 페이지는 제목, 소제목, 본문으로 구성된 아주 기본적인 HTML 문서입니다.
+       브라우저에서 파일을 열면 바로 확인할 수 있어요.</p>
+
+    <h2>이번 주에 한 일</h2>
+    <ul>
+      <li>피아노 리사이틀 포스터 만들기</li>
+      <li>서울 겨울밤 포스터 만들기</li>
+      <li>첫 HTML 페이지 작성하기</li>
+    </ul>
+
+    <h2>마무리</h2>
+    <p>앞으로 이 파일에 내용을 더하면서 HTML과 CSS를 조금씩 익혀 나갈 예정입니다.</p>
+
+    <button id="hello-btn" type="button">눌러보세요</button>
+  </main>
+
+  <script>
+    document.getElementById("hello-btn").addEventListener("click", function () {
+      alert("안녕하세요! 버튼을 눌렀어요 👋");
+    });
+  </script>
+
+  <footer>© 2026 부트캠프 5기</footer>
+</body>
+</html>
