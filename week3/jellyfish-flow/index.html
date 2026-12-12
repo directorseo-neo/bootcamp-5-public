@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>박동 표류 · 해파리</title>
+<meta name="claude:search" content="바닷속 해파리 무리가 박동하며 해류를 따라 흐르는 p5.js 제너러티브 아트입니다. 슬라이더로 색상, 속도, 박동, 해류, 촉수 길이, 잔상을 바꾸고 시드를 넘기며 다른 바다를 탐색합니다. 어두운 심해 위에 발광하는 해파리와 부유물이 그려집니다. 알고리즘 아트, 파티클 시스템, 해파리 시뮬레이션.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#faf9f5,#1a1917);--ink:light-dark(#141413,#f0eee6);
+  --card:light-dark(#ffffff,#262624);--line:light-dark(#e8e6dc,#3a3936);
+  --mute:light-dark(#6b6a64,#a8a69d);--clay:#d97757;--clay2:light-dark(#c4623f,#e8906f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.55 Lora,Georgia,serif;overflow-x:clip;
+  background:var(--bg) radial-gradient(1200px 700px at 85% -10%,light-dark(#f3e3d8,#2b2420),transparent 60%)}
+header{padding:20px 24px 4px;max-width:1360px;margin:0 auto}
+h1{font:600 clamp(28px,4vw,40px)/1.05 Poppins,system-ui,sans-serif;margin:0}
+header p{margin:6px 0 0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;padding:16px 24px 32px;max-width:1360px;margin:0 auto}
+#stage{background:#030a14;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(20,20,19,.18);align-self:start;aspect-ratio:1}
+#stage canvas{display:block;width:100%!important;height:auto!important}
+aside{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;align-self:start}
+h2{font:600 14px/1.2 Poppins,system-ui,sans-serif;margin:18px 0 10px;color:var(--clay2)}
+h2:first-child{margin-top:0}
+.seed{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.seed b{font:600 28px/1 Poppins,system-ui,sans-serif}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.row>*{flex:1}
+button{font:500 14px Poppins,system-ui,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--clay)}
+button.main{background:var(--clay);border-color:var(--clay);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+input[type=number]{font:16px Lora,serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+.cg{margin-bottom:12px}
+.cg label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:2px}
+.cg span{color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--clay);height:28px;margin:0}
+.swatch{height:14px;border-radius:7px;margin:-2px 0 12px}
+small{display:block;color:var(--mute);font-size:13px;margin-top:10px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>박동 표류</h1>
+  <p>뇌 없이 박동 하나로 떠가는 해파리 무리. 시드마다 다른 바다가 열립니다.</p>
+</header>
+<main>
+  <div id="stage"></div>
+  <aside>
+    <h2>시드</h2>
+    <div class="seed"><span>현재 시드</span><b id="seedv">12345</b></div>
+    <div class="row"><button id="prev">← 이전</button><button id="next">다음 →</button></div>
+    <div class="row"><button id="rand">무작위</button></div>
+    <div class="row"><input type="number" id="jump" placeholder="시드 번호" min="1"><button id="go">이동</button></div>
+
+    <h2>움직임</h2>
+    <div id="motion"></div>
+
+    <h2>색</h2>
+    <div id="colors"></div>
+    <div class="swatch" id="sw"></div>
+
+    <h2>실행</h2>
+    <div class="row"><button class="main" id="regen">다시 생성</button><button id="reset">기본값</button></div>
+    <div class="row"><button id="dl">PNG 저장</button></div>
+    <small id="note">같은 시드는 언제나 같은 바다를 불러옵니다.</small>
+  </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+<script>
+{
+const DEF = {seed:12345,count:9,speed:1,pulse:1,current:1,tent:1,trail:70,hue:195,spread:60,glow:1,water:215};
+const params = {...DEF};
+// [key, label, min, max, step, group, needs reinit, format]
+const CTRL = [
+  ['count','해파리 수',3,16,1,'motion',true,v=>v],
+  ['speed','속도',0.1,3,0.05,'motion',false,v=>v.toFixed(2)+'×'],
+  ['pulse','박동 빠르기',0.3,2.5,0.05,'motion',false,v=>v.toFixed(2)+'×'],
+  ['current','해류 세기',0,3,0.05,'motion',false,v=>v.toFixed(2)],
+  ['tent','촉수 길이',0.3,2,0.05,'motion',false,v=>v.toFixed(2)+'×'],
+  ['trail','잔상',0,95,1,'motion',false,v=>v+'%'],
+  ['hue','기본 색상',0,360,1,'colors',false,v=>v+'°'],
+  ['spread','색 퍼짐',0,180,1,'colors',false,v=>v+'°'],
+  ['glow','발광 밝기',0.3,2,0.05,'colors',false,v=>v.toFixed(2)],
+  ['water','바다 색상',0,360,1,'colors',false,v=>v+'°'],
+];
+for (const g of ['motion','colors']) {
+  document.getElementById(g).innerHTML = CTRL.filter(c=>c[5]===g).map(([k,l,mn,mx,st,,,f])=>
+    `<div class="cg"><label for="p-${k}">${l}<span id="v-${k}">${f(DEF[k])}</span></label>
+     <input type="range" id="p-${k}" min="${mn}" max="${mx}" step="${st}" value="${DEF[k]}"></div>`).join('');
+}
+
+const W = 900, H = 900;
+let jellies = [], snow = [], rays = [], bgLayer, t = 0, sk;
+
+function swatch(){
+  const s = [];
+  for (let i=0;i<=6;i++) s.push(`hsl(${(params.hue + (i/6-0.5)*params.spread + 360)%360} 85% 62%)`);
+  document.getElementById('sw').style.background = `linear-gradient(90deg,${s.join(',')})`;
+}
+
+// Asymmetric pulse: quick contraction (~32% of cycle), long relaxation
+function pulseShape(u){
+  const k = 0.32;
+  if (u < k) { const x = u/k; return 1 - (1-x)*(1-x); }
+  const x = (u-k)/(1-k); return 1 - x*x*(3-2*x);
+}
+
+class Jelly {
+  constructor(p, i){
+    this.id = i;
+    this.z = p.random(0.35, 1);
+    this.r = p.random(48, 90) * (0.45 + 0.75*this.z);
+    this.pos = p.createVector(p.random(-50, W+50), p.random(-50, H+50));
+    this.vel = p.createVector(0, 0);
+    this.head = -p.HALF_PI + p.random(-0.5, 0.5);
+    this.phase = p.random(1);
+    this.freq = p.random(0.75, 1.3);
+    this.hueK = p.random(-0.5, 0.5);
+    this.c = 0;
+    this.wob = p.random(1000);
+    const n = p.floor(p.random(10, 18));
+    this.strands = [];
+    for (let s=0;s<n;s++) this.strands.push({ax:p.map(s,0,n-1,-0.92,0.92), len:p.random(1.6,3.2), segs:18, w:0.7, arm:false, pts:[]});
+    for (let s=0;s<4;s++) this.strands.push({ax:p.map(s,0,3,-0.28,0.28), len:p.random(0.9,1.4), segs:14, w:2.6, arm:true, pts:[]});
+    for (const st of this.strands) {
+      const a = this.anchor(st);
+      for (let j=0;j<=st.segs;j++) st.pts.push(p.createVector(a.x, a.y + j*2));
+    }
+  }
+  bell(){ // current bell half-width and height
+    return {w:this.r*(1 - 0.24*this.c), h:this.r*(0.72 + 0.22*this.c)};
+  }
+  anchor(st){
+    const {w,h} = this.bell();
+    const lx = st.ax*w, ly = st.arm ? -h*0.05 : h*0.06*(1-this.c);
+    const rot = this.head + Math.PI/2, cs = Math.cos(rot), sn = Math.sin(rot);
+    return {x:this.pos.x + lx*cs - ly*sn, y:this.pos.y + lx*sn + ly*cs};
+  }
+  update(p, dt){
+    const prevC = this.c;
+    this.phase = (this.phase + dt*0.011*params.pulse*this.freq) % 1;
+    this.c = pulseShape(this.phase);
+    const dc = this.c - prevC;
+    const hx = Math.cos(this.head), hy = Math.sin(this.head);
+    if (dc > 0) { this.vel.x += hx*dc*this.r*0.55; this.vel.y += hy*dc*this.r*0.55; }
+    const drag = Math.pow(0.955, dt);
+    this.vel.mult(drag);
+    // steering: mostly upward, slow wandering
+    const target = -Math.PI/2 + (p.noise(this.id*7.1, t*0.0025) - 0.5)*2.2;
+    this.head += (target - this.head)*0.006*dt;
+    const cur = flow(p, this.pos.x, this.pos.y);
+    const z = this.z;
+    this.pos.x += (this.vel.x*z + cur.x*params.current*0.55*z)*dt;
+    this.pos.y += (this.vel.y*z + cur.y*params.current*0.55*z)*dt;
+    // wrap, carrying tentacles with the body
+    const m = this.r*4.5;
+    let sx = 0, sy = 0;
+    if (this.pos.y < -m) sy = H + 2*m; else if (this.pos.y > H + m) sy = -(H + 2*m);
+    if (this.pos.x < -m) sx = W + 2*m; else if (this.pos.x > W + m) sx = -(W + 2*m);
+    if (sx || sy) { this.pos.x += sx; this.pos.y += sy; for (const st of this.strands) for (const q of st.pts) { q.x += sx; q.y += sy; } }
+    // tentacles: follow-the-leader chain with current and a gentle backward hang
+    const bx = -hx, by = -hy;
+    for (const st of this.strands) {
+      const a = this.anchor(st);
+      st.pts[0].x = a.x; st.pts[0].y = a.y;
+      const seg = this.r*st.len*params.tent/st.segs;
+      for (let j=1;j<st.pts.length;j++) {
+        const q = st.pts[j], pr = st.pts[j-1];
+        const f = j/st.pts.length;
+        const sway = (p.noise(this.wob + st.ax*3 + j*0.12, t*0.01) - 0.5)*0.9;
+        q.x += (cur.x*params.current*0.35*z + bx*0.35 + -by*sway*f)*dt;
+        q.y += (cur.y*params.current*0.35*z + by*0.35 + bx*sway*f)*dt;
+        let dx = q.x - pr.x, dy = q.y - pr.y, d = Math.hypot(dx, dy) || 1;
+        q.x = pr.x + dx/d*seg; q.y = pr.y + dy/d*seg;
+      }
+    }
+  }
+  draw(p){
+    const hue = (params.hue + this.hueK*params.spread + 360) % 360;
+    const g = params.glow*(0.35 + 0.65*this.z);
+    const {w,h} = this.bell();
+    // tentacles
+    for (const st of this.strands) {
+      const n = st.pts.length;
+      for (let j=1;j<n;j++) {
+        const f = 1 - j/n;
+        p.stroke((hue + (st.arm ? 18 : -10) + 360) % 360, st.arm ? 45 : 60, 95, (st.arm ? 0.3 : 0.45)*Math.sqrt(f)*g);
+        p.strokeWeight(st.w*(0.4 + 0.8*f)*(0.6 + 0.5*this.z) + (st.arm ? Math.sin(j*1.3 + t*0.05)*0.8 : 0));
+        p.line(st.pts[j-1].x, st.pts[j-1].y, st.pts[j].x, st.pts[j].y);
+      }
+    }
+    p.push();
+    p.translate(this.pos.x, this.pos.y);
+    p.rotate(this.head + Math.PI/2);
+    p.noStroke();
+    // glow halos
+    for (let k=3;k>=0;k--) {
+      const s = 1 + k*0.16;
+      p.fill(hue, 70, 90, 0.05*g*(k===0 ? 2.2 : 1));
+      this.bellShape(p, w*s, h*s);
+    }
+    // inner bell + four gonad loops (the quiet moon-jelly signature)
+    p.fill(hue, 35, 100, 0.12*g);
+    this.bellShape(p, w*0.82, h*0.78);
+    p.noFill();
+    p.stroke((hue + 25) % 360, 50, 100, 0.32*g);
+    p.strokeWeight(1.3);
+    for (let q=0;q<4;q++) {
+      const a = Math.PI + (q + 0.5)*Math.PI/4 + Math.PI/8;
+      const cx = Math.cos(a)*w*0.36, cy = Math.sin(a)*h*0.42 - h*0.08;
+      p.ellipse(cx, cy, w*0.26, h*0.2);
+    }
+    // radial canals and rim
+    p.stroke(hue, 40, 100, 0.16*g);
+    p.strokeWeight(0.8);
+    for (let q=0;q<=8;q++) {
+      const a = Math.PI + q*Math.PI/8;
+      p.line(0, -h*0.12, Math.cos(a)*w*0.95, Math.sin(a)*h*0.95);
+    }
+    p.stroke(hue, 30, 100, 0.45*g);
+    p.strokeWeight(1.2);
+    p.noFill();
+    this.bellShape(p, w, h, true);
+    p.pop();
+  }
+  bellShape(p, w, h, open){
+    p.beginShape();
+    const flare = 0.14*(1 - this.c) - 0.04*this.c;
+    p.curveVertex(w*0.86, h*flare + 4);
+    p.curveVertex(w*0.92, h*flare);
+    for (let i=0;i<=16;i++) {
+      const a = i/16*Math.PI;
+      const wob = 1 + (p.noise(this.wob + i*0.35, t*0.012) - 0.5)*0.08;
+      p.curveVertex(Math.cos(a)*w*wob, -Math.sin(a)*h*wob*(1 + 0.08*Math.sin(a*2)));
+    }
+    p.curveVertex(-w*0.92, h*flare);
+    p.curveVertex(-w*0.86, h*flare + 4);
+    if (open) p.endShape(); else p.endShape(p.CLOSE);
+  }
+}
+
+function flow(p, x, y){
+  const a = p.noise(x*0.0016, y*0.0016, t*0.0018)*Math.PI*4;
+  const m = 0.35 + p.noise(x*0.003 + 50, y*0.003, t*0.002)*0.65;
+  return {x:Math.cos(a)*m, y:Math.sin(a)*m*0.6 - 0.12};
+}
+
+function makeBg(p){
+  bgLayer = p.createGraphics(W, H);
+  bgLayer.pixelDensity(1);
+  const ctx = bgLayer.drawingContext;
+  const gr = ctx.createLinearGradient(0, 0, 0, H);
+  const hw = params.water;
+  gr.addColorStop(0, `hsl(${hw} 70% 16%)`);
+  gr.addColorStop(0.55, `hsl(${(hw+10)%360} 75% 7%)`);
+  gr.addColorStop(1, `hsl(${(hw+20)%360} 80% 3%)`);
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+}
+
+function init(p){
+  p.randomSeed(params.seed);
+  p.noiseSeed(params.seed);
+  t = 0;
+  jellies = [];
+  for (let i=0;i<params.count;i++) jellies.push(new Jelly(p, i));
+  jellies.sort((a,b)=>a.z-b.z);
+  snow = [];
+  for (let i=0;i<320;i++) snow.push({x:p.random(W), y:p.random(H), z:p.random(0.2,1), s:p.random(0.6,2.2)});
+  rays = [];
+  for (let i=0;i<5;i++) rays.push({x:p.random(W), w:p.random(40,140), k:p.random(100)});
+  makeBg(p);
+  for (let i=0;i<90;i++) step(p, 1); // settle the tentacles before the first frame
+  p.drawingContext.globalAlpha = 1;
+  p.image(bgLayer, 0, 0);
+  document.getElementById('seedv').textContent = params.seed;
+}
+
+function step(p, dt){
+  t += dt;
+  for (const j of jellies) j.update(p, dt);
+  for (const s of snow) {
+    const c = flow(p, s.x, s.y);
+    s.x += (c.x*params.current*0.4 + 0.02)*s.z*dt;
+    s.y += (c.y*params.current*0.3 + 0.12)*s.z*dt;
+    if (s.y > H) s.y -= H; if (s.y < 0) s.y += H;
+    if (s.x > W) s.x -= W; if (s.x < 0) s.x += W;
+  }
+}
+
+sk = new p5(p => {
+  p.setup = () => {
+    p.pixelDensity(1);
+    const c = p.createCanvas(W, H);
+    c.parent('stage');
+    p.colorMode(p.HSB, 360, 100, 100, 1);
+    init(p);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) p.frameRate(20);
+  };
+  p.draw = () => {
+    step(p, params.speed);
+    const ctx = p.drawingContext;
+    p.blendMode(p.BLEND);
+    ctx.globalAlpha = 1 - (params.trail/100)*0.94;
+    p.image(bgLayer, 0, 0);
+    ctx.globalAlpha = 1;
+    p.blendMode(p.ADD);
+    for (const r of rays) {
+      const x = r.x + (p.noise(r.k, t*0.002) - 0.5)*300;
+      const gr = ctx.createLinearGradient(0, 0, 0, H*0.85); // ray fades out instead of ending in an edge
+      gr.addColorStop(0, `hsla(${params.water} 60% 80% / ${0.03*params.glow})`);
+      gr.addColorStop(1, `hsla(${params.water} 60% 80% / 0)`);
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.moveTo(x - r.w*0.3, 0); ctx.lineTo(x + r.w*0.3, 0);
+      ctx.lineTo(x + r.w + 120, H*0.85); ctx.lineTo(x - r.w + 120, H*0.85);
+      ctx.fill();
+    }
+    for (const s of snow) {
+      p.stroke(params.water, 15, 100, 0.25*s.z*params.glow);
+      p.strokeWeight(s.s*s.z);
+      p.point(s.x, s.y);
+    }
+    for (const j of jellies) j.draw(p);
+    p.blendMode(p.BLEND);
+  };
+});
+
+function reinit(){ init(sk); }
+function setSeed(s){ params.seed = Math.max(1, Math.floor(s) || 1); reinit(); }
+
+for (const [k,,,,,,re,f] of CTRL) {
+  const el = document.getElementById('p-'+k);
+  el.addEventListener('input', () => {
+    params[k] = parseFloat(el.value);
+    document.getElementById('v-'+k).textContent = f(params[k]);
+    if (re) reinit();
+    if (k === 'water') makeBg(sk);
+    if (k === 'hue' || k === 'spread') swatch();
+  });
+}
+document.getElementById('prev').onclick = () => setSeed(params.seed - 1);
+document.getElementById('next').onclick = () => setSeed(params.seed + 1);
+document.getElementById('rand').onclick = () => setSeed(1 + Math.floor(Math.random()*999999));
+document.getElementById('go').onclick = () => { const v = document.getElementById('jump').value; if (v) setSeed(+v); };
+document.getElementById('jump').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('go').click(); });
+document.getElementById('regen').onclick = reinit;
+document.getElementById('reset').onclick = () => {
+  const seed = params.seed;
+  Object.assign(params, DEF, {seed});
+  for (const [k,,,,,,,f] of CTRL) { document.getElementById('p-'+k).value = DEF[k]; document.getElementById('v-'+k).textContent = f(DEF[k]); }
+  swatch(); reinit();
+};
+document.getElementById('dl').onclick = () => {
+  try { sk.saveCanvas('jellyfish-seed-' + params.seed, 'png'); }
+  catch (e) { document.getElementById('note').textContent = '이 화면에서는 저장이 막혀 있어요. 캔버스를 우클릭해 이미지로 저장하세요.'; }
+};
+swatch();
+}
+</script>
+</body>
+</html>
