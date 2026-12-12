@@ -7,7 +7,7 @@ const fs = require('fs');
 // 로컬: 이 폴더 또는 저장소 루트의 .env 에서 FAL_KEY 를 읽는다.
 // Vercel: 대시보드 환경변수(process.env)를 그대로 쓴다.
 function loadEnv() {
-  const candidates = [path.join(__dirname, '.env'), path.join(__dirname, '..', '..', '.env')];
+  const candidates = [path.join(__dirname, '.env'), path.join(__dirname, '..', '..', '..', '.env')];
   for (const file of candidates) {
     if (!fs.existsSync(file)) continue;
     for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
