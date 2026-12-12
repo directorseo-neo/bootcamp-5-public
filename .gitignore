@@ -6,3 +6,6 @@
 
 # 환경 변수 (API 키 등 비밀값)
 .env
+
+# 의존성 패키지
+node_modules/
